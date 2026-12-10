@@ -627,7 +627,7 @@ footer.foot{max-width:1300px;margin:0 auto;padding:0 22px 28px;font-size:11px;co
     </section>
   </main>
 
-  <footer class="foot">機加工估價工作台 v2.3 · 單機執行、資料存於本機瀏覽器 · 預設費率與材料單價為參考起點,正式報價請依實際行情校正</footer>
+  <footer class="foot">機加工估價工作台 v2.4 · 單機執行、資料存於本機瀏覽器 · 預設費率與材料單價為參考起點,正式報價請依實際行情校正</footer>
 
   <div class="modal-mask" id="bomModal" hidden>
     <div class="modal">
@@ -1210,7 +1210,7 @@ function updateSnapInfo() {
 }
 
 $('#btnExportAll').addEventListener('click', () => {
-  const payload = Object.assign({ app:'機加工估價工作台', ver:'v2.3', exportedAt:new Date().toISOString() }, readAllData());
+  const payload = Object.assign({ app:'機加工估價工作台', ver:'v2.4', exportedAt:new Date().toISOString() }, readAllData());
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type:'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -1644,10 +1644,10 @@ const DRAW_MATS = [
   { id:'al6061', re:/AL\s*606[13]|606[13]/i },
   { id:'s45c',   re:/S45C|中碳[鋼钢]|45\s*#/i },
   { id:'sus_b',  re:/(SUS|STS)\s*304[^\n]{0,10}(塊|块|棒|BAR|ROD)|白鐵塊/i },
-  { id:'sus304', re:/(SUS|STS)\s*304|30[34]\s*不[鏽锈][鋼钢]/i },
+  { id:'sus304', re:/(SUS|STS)\s*304|30[34]\s*不[鏽锈][鋼钢]|[42]Cr13/i },
   { id:'al5052', re:/AL\s*5052|5052/i },
   { id:'secc',   re:/SECC|電鍍鋅|电镀锌/i },
-  { id:'spcc',   re:/SPCC|冷軋|冷轧|鋼板|钢板/i }
+  { id:'spcc',   re:/SPCC|冷軋|冷轧|鋼板|钢板|Q(?:195|235|345)/i }
 ];
 const DRAW_PROCS = [
   { re:/銑|MILL/i, label:'CNC 銑削', cat:'CNC', set:{ 'cnc.on':true, 'cnc.machine':'mill' } },
@@ -2015,7 +2015,10 @@ function pdfFixMojibake(s) {
     else { bs.push((c >> 8) & 0xFF, c & 0xFF); }
   }
   const g = pdfDecodeGbk(new Uint8Array(bs));
-  if (g && pdfCountHan(g) - h0 >= 2 && pdfCountMoji(g) < m0) return g;
+  if (!g) return s;
+  const h1 = pdfCountHan(g), m1 = pdfCountMoji(g);
+  // 接受條件:漢字大幅改善(≥2)或至少 +1 且亂碼大幅減少(≥3,例:混入單一漢字的短標註)
+  if ((h1 - h0 >= 2 || (h1 > h0 && m0 - m1 >= 3)) && m1 < m0) return g;
   return s;
 }
 function pdfExtractTextOps(t) {
