@@ -627,7 +627,7 @@ footer.foot{max-width:1300px;margin:0 auto;padding:0 22px 28px;font-size:11px;co
     </section>
   </main>
 
-  <footer class="foot">機加工估價工作台 v2.0 · 單機執行、資料存於本機瀏覽器 · 預設費率與材料單價為參考起點,正式報價請依實際行情校正</footer>
+  <footer class="foot">機加工估價工作台 v2.1 · 單機執行、資料存於本機瀏覽器 · 預設費率與材料單價為參考起點,正式報價請依實際行情校正</footer>
 
   <div class="modal-mask" id="bomModal" hidden>
     <div class="modal">
@@ -1189,7 +1189,7 @@ function updateSnapInfo() {
 }
 
 $('#btnExportAll').addEventListener('click', () => {
-  const payload = Object.assign({ app:'機加工估價工作台', ver:'v2.0', exportedAt:new Date().toISOString() }, readAllData());
+  const payload = Object.assign({ app:'機加工估價工作台', ver:'v2.1', exportedAt:new Date().toISOString() }, readAllData());
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type:'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -2137,9 +2137,17 @@ function renderDetect(d) {
     <div style="margin-top:10px"><button type="button" class="btn primary" id="btnApplyDetect">套用勾選項目</button></div>`;
 }
 
+/* 匯入/套用圖紙時以預設範本重建主報價(與批次報價同基準),僅保留客戶,避免前次報價的一次性費用、外購件等殘留污染 */
+function resetQuoteForDrawing() {
+  const keepCustomer = quote.customer;
+  quote = defaultQuote();
+  quote.customer = keepCustomer;
+}
+
 function applyDrawing(auto, ov) {
   const d = ov || drawParsed;
   if (!d) return;
+  resetQuoteForDrawing();
   if (!ov && d.pages && d.pages.length > 1) {
     runBatchQuote(); // 多圖紙:逐頁批次報價
     if (auto) {
