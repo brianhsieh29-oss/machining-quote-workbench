@@ -487,6 +487,7 @@ footer.foot{max-width:1300px;margin:0 auto;padding:0 22px 28px;font-size:11px;co
               <div class="row"><span>直接成本 (批量)</span><b id="rDirect">0</b></div>
               <div class="row"><span>利潤率 (占未稅)</span><b id="rMargin">0%</b></div>
             </div>
+            <div class="breakdown" id="rBatchSummary" hidden></div>
             <div class="breakdown" id="rTiers"></div>
             <div class="breakdown" id="rBreakdown"></div>
             <div class="actions" style="padding:0 18px">
@@ -623,7 +624,7 @@ footer.foot{max-width:1300px;margin:0 auto;padding:0 22px 28px;font-size:11px;co
     </section>
   </main>
 
-  <footer class="foot">機加工估價工作台 v1.7 · 單機執行、資料存於本機瀏覽器 · 預設費率與材料單價為參考起點,正式報價請依實際行情校正</footer>
+  <footer class="foot">機加工估價工作台 v1.8 · 單機執行、資料存於本機瀏覽器 · 預設費率與材料單價為參考起點,正式報價請依實際行情校正</footer>
 
   <div class="modal-mask" id="bomModal" hidden>
     <div class="modal">
@@ -771,6 +772,9 @@ let quote = mergeQuote(loadLS(LS.quote, null));
 let history = loadLS(LS.history, []);
 if (!Array.isArray(history)) history = [];
 let lastCalc = null;
+let batchRows = null;        // 多圖紙批次報價結果(逐頁)
+let batchActivePage = null;  // 目前載入主報價的頁碼
+let drawPending = false;     // 圖紙已匯入但尚未套用至主報價
 
 /* ================= compute ================= */
 function compute(srcQuote, tfOverride, qtyOverride) {
@@ -1039,6 +1043,7 @@ function recalc() {
 
   const alertsHtml = (c.alerts || []).map(a => `<div class="warn${a.level === 'bad' ? ' bad' : ''}">${esc(a.text)}</div>`).join('');
   $('#rBreakdown').innerHTML = alertsHtml + c.warn.map(w => `<div class="warn">${esc(w)}</div>`).join('') + html;
+  renderBatchSummary();
 
   $('#rFormulaBody').innerHTML = c.formulas.length
     ? '<ul>' + c.formulas.map(f => `<li>${esc(f)}</li>`).join('') + '</ul>'
@@ -1148,7 +1153,7 @@ function updateSnapInfo() {
 }
 
 $('#btnExportAll').addEventListener('click', () => {
-  const payload = Object.assign({ app:'機加工估價工作台', ver:'v1.7', exportedAt:new Date().toISOString() }, readAllData());
+  const payload = Object.assign({ app:'機加工估價工作台', ver:'v1.8', exportedAt:new Date().toISOString() }, readAllData());
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type:'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -2110,6 +2115,8 @@ function applyDrawing(auto, ov) {
         const okRows = batchRows.filter(r => r.ok);
         const totalWith = okRows.reduce((s, r) => s + r.calc.withTax, 0);
         toast(`一鍵導入完成:主報價已載入第 ${first.page} 頁;批次 ${okRows.length}/${batchRows.length} 頁,含稅合計 NT$ ${fmt(totalWith)}`);
+      } else {
+        drawPending = false;
       }
     }
     return;
@@ -2196,6 +2203,7 @@ function applyDrawing(auto, ov) {
   if (nt.partNo && !quote.partNo) quote.partNo = nt.partNo;
   bindQuoteForm();
   recalcAndSave();
+  drawPending = false;
   const btn = $('#btnApplyDetect');
   if (btn) btn.textContent = '重新套用勾選項目';
   const msg = applied.join('、');
@@ -2204,8 +2212,6 @@ function applyDrawing(auto, ov) {
 }
 
 /* ================= 多圖紙 PDF:逐頁分類批次報價 ================= */
-let batchRows = null;
-let batchActivePage = null;
 const TOL_SHORT = { normal:'一般', precision:'精密', high:'高精密' };
 function batchProcText(nt) {
   return (nt.procs || []).filter(p => p.set).map(p => p.label.replace(/\(.*?\)/g, '')).join('、') || '—';
@@ -2292,6 +2298,40 @@ function renderBatchRows(silent) {
     ? `主報價已同步第 ${batchActivePage} 頁(右側估價結果);點其他列「套用」可切換。批次合計以預設工序參數估算,幾何需 DXF / 3D 或逐件微調。`
     : '批次報價以預設工序參數計算(幾何需 DXF / 3D 或逐件微調);每列「套用」會把該頁分類帶入主報價表。';
   if (!silent) toast(`批次報價完成:可計價 ${okN} / ${batchRows.length} 頁,含稅合計 NT$ ${fmt(totalWith)}`);
+  renderBatchSummary();
+}
+function renderBatchSummary() {
+  const box = $('#rBatchSummary');
+  if (!box) return;
+  const rows = batchRows || [];
+  const okRows = rows.filter(r => r.ok);
+  if (!okRows.length) { box.hidden = true; box.innerHTML = ''; return; }
+  const sumQty = okRows.reduce((s, r) => s + r.qty, 0);
+  const totalPre = okRows.reduce((s, r) => s + r.calc.preTax, 0);
+  const totalWith = okRows.reduce((s, r) => s + r.calc.withTax, 0);
+  const trs = rows.map(r => {
+    const cls = r.page === batchActivePage ? ' class="now"' : '';
+    return `<tr${cls}>
+      <td class="num">${r.page}</td>
+      <td>${r.ok && r.mat ? esc(r.mat.name) : '<span class="muted">未辨識</span>'}<br><span class="muted">${esc(batchProcText(r.nt))}</span></td>
+      <td class="num">${r.qty}</td>
+      <td class="num">${r.ok ? fmt(r.calc.unitWith) : '—'}</td>
+      <td class="num">${r.ok ? fmt(r.calc.withTax) : '—'}</td>
+    </tr>`;
+  }).join('');
+  box.hidden = false;
+  box.innerHTML = `<h3 class="bd-title">圖紙明細(一鍵導入 · ${okRows.length} / ${rows.length} 項可計價)</h3>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin:2px 0 6px">
+      <span class="muted" style="font-size:12px">含稅合計</span>
+      <b style="font-size:19px;color:var(--accent-2);font-variant-numeric:tabular-nums">NT$ ${fmt(totalWith)}</b>
+    </div>
+    <table class="bd-table">
+      <tr><th class="num">頁</th><th>材質 / 工藝</th><th class="num">數量</th><th class="num">含稅單價</th><th class="num">含稅小計</th></tr>
+      ${trs}
+      <tr class="sub"><td colspan="2">合計 ${okRows.length} 項</td><td class="num">${sumQty}</td><td class="num"></td><td class="num">${fmt(totalWith)}</td></tr>
+      <tr><td colspan="4" class="muted">未稅合計</td><td class="num">${fmt(totalPre)}</td></tr>
+    </table>
+    <div class="muted" style="margin-top:6px;font-size:12px">單價依每頁數量以預設工序計算,含管理費、利潤與稅金;批次表的「套用」可切換下方主報價單件明細。</div>`;
 }
 function downloadBatchCsv() {
   if (!batchRows) return;
@@ -2317,6 +2357,8 @@ $('#drawFile').addEventListener('change', e => {
   if (!f) return;
   batchRows = null;
   batchActivePage = null;
+  drawPending = false;
+  renderBatchSummary();
   const st = $('#drawStatus');
   st.textContent = '解析中:' + f.name;
   st.style.color = 'var(--muted)';
@@ -2325,12 +2367,13 @@ $('#drawFile').addEventListener('change', e => {
     try {
       drawParsed = await analyzeDrawing(f.name, rd.result);
       renderDetect(drawParsed);
+      drawPending = true; // 尚未反映到主報價(手動模式或待報價試算)
       st.textContent = `✓ ${f.name}`;
       st.style.color = 'var(--ok)';
       if (settings.autoApplyDraw !== false) applyDrawing(true);
       else toast(drawParsed.pages && drawParsed.pages.length > 1
-        ? '多圖紙解析完成:請按「批次報價(依圖紙)」'
-        : '圖面解析完成:請確認勾選項目後按「套用勾選項目」');
+        ? '多圖紙解析完成:請按「批次報價(依圖紙)」或右上「報價試算」'
+        : '圖面解析完成:按右上「報價試算」或下方「套用勾選項目」完成報價');
     } catch (err) {
       drawParsed = null;
       $('#drawDetect').innerHTML = '';
@@ -2414,12 +2457,39 @@ function loadExample() {
     assembly:{ on:true, minutes:25, setupMin:10 }
   });
   bindQuoteForm();
+  drawPending = false;
   recalcAndSave();
   toast('已載入範例報價');
 }
 
 /* ================= tabs ================= */
-$$('.tabbtn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+$$('.tabbtn').forEach(b => b.addEventListener('click', () => {
+  switchTab(b.dataset.tab);
+  if (b.dataset.tab === 'quote') flushPendingQuote();
+}));
+// 按右上「報價試算」:若圖紙已匯入但尚未反映到主報價,自動完成報價試算
+function flushPendingQuote() {
+  if (!drawPending || !drawParsed) return;
+  const d = drawParsed;
+  if (d.pages && d.pages.length > 1) {
+    if (!batchRows) runBatchQuote(); else renderBatchRows(true);
+    const first = (batchRows || []).find(r => r.ok);
+    if (first) {
+      batchActivePage = first.page;
+      applyDrawing(false, d.pages[first.page - 1]);
+      renderBatchRows(true);
+      const okRows = batchRows.filter(r => r.ok);
+      const totalWith = okRows.reduce((s, r) => s + r.calc.withTax, 0);
+      toast(`已依圖紙完成報價試算:主報價載入第 ${first.page} 頁;批次 ${okRows.length}/${batchRows.length} 項,含稅合計 NT$ ${fmt(totalWith)},單項明細已列於估價結果`);
+    } else {
+      drawPending = false;
+      toast('圖紙未辨識出可計價項目,請確認 PDF 文字層或手動填寫');
+    }
+  } else {
+    applyDrawing(false);
+    toast('已依圖紙完成報價試算,結果與單項明細顯示於「估價結果」');
+  }
+}
 function switchTab(name) {
   $$('.tabbtn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
   ['quote','settings','history'].forEach(t => { $('#tab-' + t).hidden = t !== name; });
@@ -2798,6 +2868,7 @@ $('#historyBody').addEventListener('click', e => {
     if (h) {
       quote = mergeQuote(deep(h.quote));
       bindQuoteForm();
+      drawPending = false;
       recalcAndSave();
       switchTab('quote');
       toast('已載入報價');
