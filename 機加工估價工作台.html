@@ -164,6 +164,7 @@ textarea{resize:vertical}
 .table td{padding:6px 8px;border-bottom:1px dashed var(--line);vertical-align:middle}
 .table input,.table select{padding:6px 8px;border:1px solid var(--line);border-radius:7px;width:100%;font-size:13px;background:#fff}
 .table input:focus,.table select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-weak)}
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .table .r{text-align:right}
 .empty{padding:42px 20px;text-align:center;color:var(--muted);font-size:13px}
 .muted{color:var(--muted)}
@@ -207,6 +208,8 @@ textarea{resize:vertical}
 .batch-table tbody tr.active td:first-child{box-shadow:inset 3px 0 0 var(--accent);font-weight:700;color:var(--accent)}
 .batch-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 @media(max-width:720px){
+  .field input,.field select,.field textarea,.prow input,.table input,.table select,.modal-body textarea{font-size:16px}
+  .batch-table .btn{padding:6px 10px;font-size:12.5px}
   #historyTable th:nth-child(1),#historyTable td:nth-child(1),
   #historyTable th:nth-child(2),#historyTable td:nth-child(2),
   #historyTable th:nth-child(4),#historyTable td:nth-child(4),
@@ -542,10 +545,12 @@ footer.foot{max-width:1300px;margin:0 auto;padding:0 22px 28px;font-size:11px;co
         <div class="card">
           <div class="card-head"><h2>材料庫</h2><button class="mini" id="btnAddMat" type="button">+ 新增材料</button></div>
           <div class="card-body">
+            <div class="table-wrap">
             <table class="table">
               <thead><tr><th>名稱</th><th>類型</th><th>密度 g/cm³</th><th>單價 元/kg</th><th>利用率 %</th><th></th></tr></thead>
               <tbody id="materialsBody"></tbody>
             </table>
+            </div>
           </div>
           <p class="hint">利用率 = 排版 / 毛料利用率。材料費 = 淨體積 × 密度 × 單價 ÷ 利用率。</p>
         </div>
@@ -553,10 +558,12 @@ footer.foot{max-width:1300px;margin:0 auto;padding:0 22px 28px;font-size:11px;co
         <div class="card">
           <div class="card-head"><h2>表面處理</h2><button class="mini" id="btnAddSurf" type="button">+ 新增工藝</button></div>
           <div class="card-body">
+            <div class="table-wrap">
             <table class="table">
               <thead><tr><th>工藝名稱</th><th>單價 元/m²</th><th>最低收費 元</th><th></th></tr></thead>
               <tbody id="surfaceBody"></tbody>
             </table>
+            </div>
           </div>
         </div>
 
@@ -634,7 +641,7 @@ footer.foot{max-width:1300px;margin:0 auto;padding:0 22px 28px;font-size:11px;co
     </section>
   </main>
 
-  <footer class="foot">機加工估價工作台 v2.5 · 單機執行、資料存於本機瀏覽器 · 預設費率與材料單價為參考起點,正式報價請依實際行情校正</footer>
+  <footer class="foot">機加工估價工作台 v2.6 · 單機執行、資料存於本機瀏覽器 · 預設費率與材料單價為參考起點,正式報價請依實際行情校正</footer>
 
   <div class="modal-mask" id="bomModal" hidden>
     <div class="modal">
@@ -1249,7 +1256,7 @@ function updateSnapInfo() {
 }
 
 $('#btnExportAll').addEventListener('click', () => {
-  const payload = Object.assign({ app:'機加工估價工作台', ver:'v2.5', exportedAt:new Date().toISOString() }, readAllData());
+  const payload = Object.assign({ app:'機加工估價工作台', ver:'v2.6', exportedAt:new Date().toISOString() }, readAllData());
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type:'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
