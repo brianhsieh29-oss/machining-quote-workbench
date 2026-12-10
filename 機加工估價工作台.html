@@ -33,6 +33,8 @@ input,select,textarea{font-family:inherit}
 .tabbtn{background:transparent;border:0;color:#b9c9da;padding:8px 14px;border-radius:8px;cursor:pointer;font-size:13px;transition:.15s}
 .tabbtn:hover:not(.active){background:rgba(255,255,255,.08)}
 .tabbtn.active{background:var(--accent);color:#fff}
+.resetbtn{background:transparent;border:1px solid rgba(255,150,140,.5);color:#ffd2cc;padding:8px 14px;border-radius:8px;cursor:pointer;font-size:13px;transition:.15s;margin-left:6px}
+.resetbtn:hover{background:rgba(255,120,100,.16);border-color:rgba(255,150,140,.75)}
 
 /* ---------- layout ---------- */
 main{max-width:1300px;margin:0 auto;padding:18px 22px 70px}
@@ -277,6 +279,7 @@ footer.foot{max-width:1300px;margin:0 auto;padding:0 22px 28px;font-size:11px;co
       <button class="tabbtn active" data-tab="quote">報價試算</button>
       <button class="tabbtn" data-tab="settings">費率與材料</button>
       <button class="tabbtn" data-tab="history">報價紀錄</button>
+      <button class="resetbtn" id="btnResetAll" type="button" title="清除匯入資料、報價、紀錄與自訂費率,恢復預設">一鍵清空</button>
     </nav>
   </header>
 
@@ -624,7 +627,7 @@ footer.foot{max-width:1300px;margin:0 auto;padding:0 22px 28px;font-size:11px;co
     </section>
   </main>
 
-  <footer class="foot">機加工估價工作台 v1.8 · 單機執行、資料存於本機瀏覽器 · 預設費率與材料單價為參考起點,正式報價請依實際行情校正</footer>
+  <footer class="foot">機加工估價工作台 v1.9 · 單機執行、資料存於本機瀏覽器 · 預設費率與材料單價為參考起點,正式報價請依實際行情校正</footer>
 
   <div class="modal-mask" id="bomModal" hidden>
     <div class="modal">
@@ -1153,7 +1156,7 @@ function updateSnapInfo() {
 }
 
 $('#btnExportAll').addEventListener('click', () => {
-  const payload = Object.assign({ app:'機加工估價工作台', ver:'v1.8', exportedAt:new Date().toISOString() }, readAllData());
+  const payload = Object.assign({ app:'機加工估價工作台', ver:'v1.9', exportedAt:new Date().toISOString() }, readAllData());
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type:'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -2418,6 +2421,42 @@ $('#btnClear').addEventListener('click', () => {
   recalcAndSave();
 });
 
+/* 一鍵清空:匯入資料 + 本機所有數據(設定/報價/紀錄/備份)恢復預設 */
+$('#btnResetAll').addEventListener('click', () => {
+  if (!confirm('一鍵清空:將清除目前報價、匯入的圖紙與批次結果、報價紀錄、費率與材料自訂、自動備份,全部恢復預設,且無法復原。確定要清空?')) return;
+  // 匯入狀態
+  drawParsed = null;
+  drawPending = false;
+  batchRows = null;
+  batchActivePage = null;
+  const dd = $('#drawDetect'); if (dd) dd.innerHTML = '';
+  const st = $('#drawStatus');
+  if (st) { st.textContent = '選檔後自動解析材質、工藝、精度/公差、數量並套用報價;STL 另取體積與表面積'; st.style.color = ''; }
+  const df = $('#drawFile'); if (df) df.value = '';
+  const xf = $('#dxfFile'); if (xf) xf.value = '';
+  const xs = $('#dxfStatus');
+  if (xs) { xs.textContent = '尚未載入'; xs.style.color = ''; xs.title = ''; }
+  // 本機數據(設定、報價、紀錄、備份、快照)
+  Object.values(LS).forEach(k => localStorage.removeItem(k));
+  settings = deep(DEFAULT_SETTINGS);
+  history = [];
+  quote = defaultQuote();
+  // 重建 UI
+  renderRates();
+  renderMaterials();
+  renderSurfaceTable();
+  $('#companyInput').value = '';
+  const vd = document.querySelector('[data-s="validDays"]'); if (vd) vd.value = '';
+  const tm = document.querySelector('[data-s="terms"]'); if (tm) tm.value = '';
+  $('#autoApplyDraw').checked = settings.autoApplyDraw !== false;
+  bindQuoteForm();
+  recalc();
+  renderHistory();
+  updateSnapInfo();
+  switchTab('quote');
+  toast('已一鍵清空:匯入資料、報價、紀錄與自訂費率全部恢復預設');
+});
+
 function saveQuoteToHistory() {
   const c = compute();
   const entry = {
@@ -2690,7 +2729,7 @@ function renderHistory() {
   const table = $('#historyTable');
   updateCalibSummary();
   renderHistStats();
-  if (!history.length) { empty.hidden = false; table.hidden = true; return; }
+  if (!history.length) { tb.innerHTML = ''; empty.hidden = false; table.hidden = true; return; }
   empty.hidden = true; table.hidden = false;
   tb.innerHTML = history.map(h => {
     const st = histStatus(h);
