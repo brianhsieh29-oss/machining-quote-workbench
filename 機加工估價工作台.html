@@ -279,7 +279,7 @@ footer.foot{max-width:1300px;margin:0 auto;padding:0 22px 28px;font-size:11px;co
       <button class="tabbtn active" data-tab="quote">報價試算</button>
       <button class="tabbtn" data-tab="settings">費率與材料</button>
       <button class="tabbtn" data-tab="history">報價紀錄</button>
-      <button class="resetbtn" id="btnResetAll" type="button" title="清除匯入資料、報價、紀錄與自訂費率,恢復預設">一鍵清空</button>
+      <button class="resetbtn" id="btnResetAll" type="button" title="清除報價、案件資訊、匯入圖紙與批次結果、紀錄、自訂費率,恢復空白工作台">一鍵清空</button>
     </nav>
   </header>
 
@@ -627,7 +627,7 @@ footer.foot{max-width:1300px;margin:0 auto;padding:0 22px 28px;font-size:11px;co
     </section>
   </main>
 
-  <footer class="foot">機加工估價工作台 v1.9 · 單機執行、資料存於本機瀏覽器 · 預設費率與材料單價為參考起點,正式報價請依實際行情校正</footer>
+  <footer class="foot">機加工估價工作台 v2.0 · 單機執行、資料存於本機瀏覽器 · 預設費率與材料單價為參考起點,正式報價請依實際行情校正</footer>
 
   <div class="modal-mask" id="bomModal" hidden>
     <div class="modal">
@@ -726,6 +726,21 @@ function defaultQuote() {
     surface:{ on:false, procId:'powder', area:0.3 },
     purchase:{ on:false, items:[{ name:'', qty:1, price:0 }] },
     assembly:{ on:false, minutes:20, setupMin:10 }
+  };
+}
+
+/* 空白報價(一鍵清空後):欄位全空、製程全關,估價結果顯示空白狀態 */
+function emptyQuote() {
+  return {
+    customer:'', quoteNo:'', partName:'', partNo:'', qty:'', note:'',
+    tierStr:'',
+    otf:{ die:'', jig:'', prog:'', sample:'', mode:'amortize' },
+    sheet:{ on:false, matId:'spcc', t:'', L:'', W:'', method:'laser', cutLen:'', holes:'', bends:'', setupMin:'' },
+    cnc:{ on:false, matId:'al6061', machine:'mill', tol:'normal', L:'', W:'', H:'', removeVol:'', mrr:'', finishMin:'', setups:'', setupMin:'', tools:'', toolMin:'', progMin:'' },
+    weld:{ on:false, weldLen:'', rivets:'', fixtureMin:'' },
+    surface:{ on:false, procId:'powder', area:'' },
+    purchase:{ on:false, items:[{ name:'', qty:'', price:'' }] },
+    assembly:{ on:false, minutes:'', setupMin:'' }
   };
 }
 
@@ -994,6 +1009,24 @@ function recalc() {
   lastCalc = c;
   const q = c.qty;
 
+  // 空白狀態(一鍵清空後):不顯示任何預設數字
+  const blank = !String(quote.qty ?? '').trim() &&
+    !['sheet','cnc','weld','surface','purchase','assembly'].some(k => quote[k] && quote[k].on);
+  if (blank) {
+    $('#qtyTag').textContent = '—';
+    $('#rUnit').textContent = '0';
+    $('#rUnitPre').textContent = '未稅 0';
+    $('#rTotal').textContent = '0';
+    $('#rTotalPre').textContent = '0';
+    $('#rDirect').textContent = '0';
+    $('#rMargin').textContent = '0.0%';
+    $('#rBreakdown').innerHTML = '<p class="hint" style="margin:6px 0">尚未開始報價:請於左側填寫案件資訊並啟用製程,或使用「一鍵導入圖紙」。輸入後即時顯示估價結果。</p>';
+    $('#rTiers').innerHTML = '';
+    $('#rFormulaBody').innerHTML = '<p class="hint">啟用製程後,這裡會列出每項費用的計算過程。</p>';
+    renderBatchSummary();
+    return;
+  }
+
   const tiers = tierData();
   for (let i = 1; i < tiers.length; i++) {
     if (tiers[i].unitPre > tiers[i - 1].unitPre * 1.02) {
@@ -1156,7 +1189,7 @@ function updateSnapInfo() {
 }
 
 $('#btnExportAll').addEventListener('click', () => {
-  const payload = Object.assign({ app:'機加工估價工作台', ver:'v1.9', exportedAt:new Date().toISOString() }, readAllData());
+  const payload = Object.assign({ app:'機加工估價工作台', ver:'v2.0', exportedAt:new Date().toISOString() }, readAllData());
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type:'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -2440,7 +2473,8 @@ $('#btnResetAll').addEventListener('click', () => {
   Object.values(LS).forEach(k => localStorage.removeItem(k));
   settings = deep(DEFAULT_SETTINGS);
   history = [];
-  quote = defaultQuote();
+  quote = emptyQuote();
+  try { localStorage.setItem(LS.quote, JSON.stringify(quote)); } catch (e) {} // 保留空白報價狀態,重新載入仍為空白
   // 重建 UI
   renderRates();
   renderMaterials();
@@ -2454,7 +2488,7 @@ $('#btnResetAll').addEventListener('click', () => {
   renderHistory();
   updateSnapInfo();
   switchTab('quote');
-  toast('已一鍵清空:匯入資料、報價、紀錄與自訂費率全部恢復預設');
+  toast('已一鍵清空:報價、案件資訊、匯入圖紙與批次結果、紀錄、自訂費率全部清除');
 });
 
 function saveQuoteToHistory() {
