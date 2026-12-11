@@ -106,6 +106,8 @@ textarea{resize:vertical}
 .unit-price .sub{font-size:12px;color:var(--muted)}
 .applied-note{margin:8px 18px 0;padding:8px 10px;border:1px solid #cfe3f4;background:var(--accent-weak);border-radius:8px;font-size:12px;line-height:1.55;color:var(--ink)}
 .applied-note b{color:var(--accent-2)}
+.dl-note{margin-top:10px;padding:9px 12px;border:1px solid #b9e0d9;background:#eefaf7;border-radius:8px;font-size:12px;line-height:1.6;color:var(--ink)}
+.dl-note b{color:var(--ok)}
 .totals{padding:8px 18px 4px}
 .totals .row{display:flex;justify-content:space-between;font-size:13px;padding:4px 0;color:var(--muted)}
 .totals .row b{color:var(--ink);font-variant-numeric:tabular-nums}
@@ -583,7 +585,8 @@ footer.foot{max-width:1300px;margin:0 auto;padding:0 22px 28px;font-size:11px;co
               <button class="mini" id="btnRestoreSnap" type="button">還原最近快照</button>
             </div>
             <p class="hint" id="snapInfo" style="margin:10px 0 0">自動快照每小時最多一份、保留最近 6 份。</p>
-            <p class="hint" style="margin:4px 0 0">匯出檔含費率、材料、報價紀錄與當前報價。匯入會覆蓋目前全部資料(會先自動快照目前狀態)。</p>
+            <p class="hint" style="margin:4px 0 0">匯出檔含費率、材料、報價紀錄與當前報價。按下「匯出全部資料」後會自動下載 JSON 檔,請留意瀏覽器的下載提示(檔案在預設「下載」資料夾)。匯入會覆蓋目前全部資料(會先自動快照目前狀態)。</p>
+            <div class="dl-note" id="exportInfo" hidden></div>
           </div>
         </div>
 
@@ -646,7 +649,7 @@ footer.foot{max-width:1300px;margin:0 auto;padding:0 22px 28px;font-size:11px;co
     </section>
   </main>
 
-  <footer class="foot">機加工估價工作台 v2.7 · 單機執行、資料存於本機瀏覽器 · 預設費率與材料單價為參考起點,正式報價請依實際行情校正</footer>
+  <footer class="foot">機加工估價工作台 v2.8 · 單機執行、資料存於本機瀏覽器 · 預設費率與材料單價為參考起點,正式報價請依實際行情校正</footer>
 
   <div class="modal-mask" id="bomModal" hidden>
     <div class="modal">
@@ -1327,14 +1330,23 @@ function updateSnapInfo() {
 }
 
 $('#btnExportAll').addEventListener('click', () => {
-  const payload = Object.assign({ app:'機加工估價工作台', ver:'v2.7', exportedAt:new Date().toISOString() }, readAllData());
+  const payload = Object.assign({ app:'機加工估價工作台', ver:'v2.8', exportedAt:new Date().toISOString() }, readAllData());
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type:'application/json' });
+  const fname = `機加工估價_全部資料_${new Date().toISOString().slice(0, 10)}.json`;
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `機加工估價_全部資料_${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = fname;
+  a.rel = 'noopener';
+  document.body.appendChild(a); // 部分瀏覽器(Firefox)需在文件內才會觸發下載
   a.click();
+  a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  toast('已匯出全部資料');
+  const box = $('#exportInfo');
+  if (box) {
+    box.hidden = false;
+    box.innerHTML = `已自動下載備份檔 <b>${esc(fname)}</b>(${esc(new Date().toLocaleString('zh-TW'))})。檔案位置:瀏覽器預設「下載」資料夾。<br>提醒:若瀏覽器未開始下載,請檢查網址列右側的下載圖示、允許本頁「自動下載」後,再按一次「匯出全部資料」。`;
+  }
+  toast(`備份檔已自動下載:${fname}`);
 });
 
 $('#btnImportAll').addEventListener('click', () => $('#importFile').click());
