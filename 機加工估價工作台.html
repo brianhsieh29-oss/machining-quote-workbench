@@ -649,7 +649,7 @@ footer.foot{max-width:1300px;margin:0 auto;padding:0 22px 28px;font-size:11px;co
     </section>
   </main>
 
-  <footer class="foot">機加工估價工作台 v2.8 · 單機執行、資料存於本機瀏覽器 · 預設費率與材料單價為參考起點,正式報價請依實際行情校正</footer>
+  <footer class="foot">機加工估價工作台 v2.9 · 單機執行、資料存於本機瀏覽器 · 預設費率與材料單價為參考起點,正式報價請依實際行情校正</footer>
 
   <div class="modal-mask" id="bomModal" hidden>
     <div class="modal">
@@ -719,35 +719,36 @@ const fmtDateTime = iso => {
 /* ================= defaults ================= */
 const DEFAULT_SETTINGS = {
   company: '',
+  calibVer: 2,
   validDays: 30,
   autoApplyDraw: true,
   terms: '1. 本報價未含運費與安裝。\n2. 交期自確認訂單起算。\n3. 模具 / 治具 / 程式費依報價單標示另計或已攤入。',
   rates: {
-    laserPerM: 30, nctPerM: 18, nctPerHole: 1.2,
-    bendPerMin: 14, bendMinPerBend: 0.3, sheetSetupPerMin: 12,
-    millPerMin: 28, lathePerMin: 24, millMrr: 12, latheMrr: 18,
-    weldPerMin: 15, weldSpeed: 350, weldFillerPerM: 12,
-    rivetPerMin: 12, rivetMinPerPoint: 0.2, rivetPcsPrice: 1.5,
-    assemblyPerMin: 7,
+    laserPerM: 3, nctPerM: 2.5, nctPerHole: 0.05,
+    bendPerMin: 1.2, bendMinPerBend: 0.3, sheetSetupPerMin: 1.2,
+    millPerMin: 1.1, lathePerMin: 0.9, millMrr: 12, latheMrr: 18,
+    weldPerMin: 1.2, weldSpeed: 350, weldFillerPerM: 0.8,
+    rivetPerMin: 1, rivetMinPerPoint: 0.2, rivetPcsPrice: 0.05,
+    assemblyPerMin: 0.8,
     timeFactor: 1,
     overheadPct: 12, profitPct: 18, taxPct: 5
   },
   materials: [
-    { id:'spcc',   name:'SPCC 冷軋鋼板',  type:'sheet', density:7.85, pricePerKg:32,  util:80 },
-    { id:'secc',   name:'SECC 電鍍鋅板',  type:'sheet', density:7.85, pricePerKg:36,  util:80 },
-    { id:'sus304', name:'SUS304 不鏽鋼板', type:'sheet', density:7.93, pricePerKg:120, util:78 },
-    { id:'al5052', name:'AL5052 鋁板',    type:'sheet', density:2.68, pricePerKg:115, util:80 },
-    { id:'spcc_b', name:'SPCC 鋼塊',      type:'block', density:7.85, pricePerKg:38,  util:100 },
-    { id:'s45c',   name:'S45C 中碳鋼塊',  type:'block', density:7.85, pricePerKg:45,  util:100 },
-    { id:'al6061', name:'AL6061 鋁塊',    type:'block', density:2.70, pricePerKg:140, util:100 },
-    { id:'sus_b',  name:'SUS304 鋼塊',    type:'block', density:7.93, pricePerKg:150, util:100 },
-    { id:'peek',   name:'PEEK 聚醚醚酮',  type:'block', density:1.30, pricePerKg:3200, util:100 }
+    { id:'spcc',   name:'SPCC 冷軋鋼板',  type:'sheet', density:7.85, pricePerKg:6.5, util:80 },
+    { id:'secc',   name:'SECC 電鍍鋅板',  type:'sheet', density:7.85, pricePerKg:7,   util:80 },
+    { id:'sus304', name:'SUS304 不鏽鋼板', type:'sheet', density:7.93, pricePerKg:22,  util:78 },
+    { id:'al5052', name:'AL5052 鋁板',    type:'sheet', density:2.68, pricePerKg:30,  util:80 },
+    { id:'spcc_b', name:'SPCC 鋼塊',      type:'block', density:7.85, pricePerKg:7.5, util:100 },
+    { id:'s45c',   name:'S45C 中碳鋼塊',  type:'block', density:7.85, pricePerKg:8.5, util:100 },
+    { id:'al6061', name:'AL6061 鋁塊',    type:'block', density:2.70, pricePerKg:32,  util:100 },
+    { id:'sus_b',  name:'SUS304 鋼塊',    type:'block', density:7.93, pricePerKg:26,  util:100 },
+    { id:'peek',   name:'PEEK 聚醚醚酮',  type:'block', density:1.30, pricePerKg:650, util:100 }
   ],
   surface: [
-    { id:'powder',  name:'粉體噴塗', pricePerM2:450, minCharge:300 },
-    { id:'paint',   name:'液體烤漆', pricePerM2:400, minCharge:300 },
-    { id:'anodize', name:'陽極氧化', pricePerM2:380, minCharge:250 },
-    { id:'zinc',    name:'電鍍鋅',   pricePerM2:320, minCharge:250 }
+    { id:'powder',  name:'粉體噴塗', pricePerM2:70, minCharge:50 },
+    { id:'paint',   name:'液體烤漆', pricePerM2:60, minCharge:50 },
+    { id:'anodize', name:'陽極氧化', pricePerM2:60, minCharge:30 },
+    { id:'zinc',    name:'電鍍鋅',   pricePerM2:50, minCharge:40 }
   ]
 };
 
@@ -800,6 +801,30 @@ if (typeof settings.company !== 'string') settings.company = '';
 if (!(num(settings.validDays, 0) > 0)) settings.validDays = DEFAULT_SETTINGS.validDays;
 if (typeof settings.autoApplyDraw !== 'boolean') settings.autoApplyDraw = true;
 if (typeof settings.terms !== 'string') settings.terms = DEFAULT_SETTINGS.terms;
+
+/* v2.9 費率校正遷移:舊版預設值(未被手動修改者)自動換為人民幣外協行情,手動改過的數值保留 */
+(function migrateCalibV2(){
+  if (num(settings.calibVer, 0) >= 2) return;
+  const oldRates = { laserPerM:30, nctPerM:18, nctPerHole:1.2, bendPerMin:14, sheetSetupPerMin:12, millPerMin:28, lathePerMin:24, weldPerMin:15, weldFillerPerM:12, rivetPerMin:12, rivetPcsPrice:1.5, assemblyPerMin:7 };
+  Object.keys(oldRates).forEach(k => { if (num(settings.rates[k]) === oldRates[k]) settings.rates[k] = DEFAULT_SETTINGS.rates[k]; });
+  const oldMat = { spcc:32, secc:36, sus304:120, al5052:115, spcc_b:38, s45c:45, al6061:140, sus_b:150, peek:3200 };
+  settings.materials.forEach(m => {
+    if (oldMat[m.id] != null && num(m.pricePerKg) === oldMat[m.id]) {
+      const dm = DEFAULT_SETTINGS.materials.find(x => x.id === m.id);
+      if (dm) m.pricePerKg = dm.pricePerKg;
+    }
+  });
+  const oldSurf = { powder:[450,300], paint:[400,300], anodize:[380,250], zinc:[320,250] };
+  settings.surface.forEach(s => {
+    const o = oldSurf[s.id];
+    if (o && num(s.pricePerM2) === o[0] && num(s.minCharge) === o[1]) {
+      const ds = DEFAULT_SETTINGS.surface.find(x => x.id === s.id);
+      if (ds) { s.pricePerM2 = ds.pricePerM2; s.minCharge = ds.minCharge; }
+    }
+  });
+  settings.calibVer = 2;
+  saveLS(LS.settings, settings);
+})();
 
 function mergeQuote(q) {
   q = q || {};
@@ -1214,7 +1239,7 @@ function recalc() {
   const tierRows = tiers.map(t => `<tr${t.q === c.qty ? ' class="now"' : ''}><td>${fmt(t.q)} 件${t.q === c.qty ? ' <span class="mini-tag">目前</span>' : ''}</td><td class="num">${fmt(t.unitPre)}</td><td class="num">${fmt(t.unitWith)}</td><td class="num">${fmt(t.totalWith)}</td></tr>`).join('');
   let tiersHtml = `<h3 class="bd-title">數量階梯(${appliedTag ? appliedTag + ' · ' : ''}未稅 / 含稅)</h3><table class="bd-table"><tr><th>數量</th><th style="text-align:right">未稅單價</th><th style="text-align:right">含稅單價</th><th style="text-align:right">含稅總價</th></tr>${tierRows}</table>`;
   if (c.otfMode === 'separate' && c.otfTotal > 0) {
-    tiersHtml += `<div class="muted" style="margin-top:6px;font-size:12px">一次性費用 NT$ ${fmt(c.otfTotal)} 另計(未稅),未含於上方單價。</div>`;
+    tiersHtml += `<div class="muted" style="margin-top:6px;font-size:12px">一次性費用 ¥ ${fmt(c.otfTotal)} 另計(未稅),未含於上方單價。</div>`;
   }
   $('#rTiers').innerHTML = tiersHtml;
 
@@ -1330,7 +1355,7 @@ function updateSnapInfo() {
 }
 
 $('#btnExportAll').addEventListener('click', () => {
-  const payload = Object.assign({ app:'機加工估價工作台', ver:'v2.8', exportedAt:new Date().toISOString() }, readAllData());
+  const payload = Object.assign({ app:'機加工估價工作台', ver:'v2.9', exportedAt:new Date().toISOString() }, readAllData());
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type:'application/json' });
   const fname = `機加工估價_全部資料_${new Date().toISOString().slice(0, 10)}.json`;
   const a = document.createElement('a');
@@ -1510,7 +1535,7 @@ $('#btnBomParse').addEventListener('click', () => {
     items.map(it => `<tr><td>${esc(it.name)}</td><td class="num">${fmt1(it.qty)}</td>
       <td class="num">${fmt1(it.price)}</td><td class="num">${fmt(it.qty * it.price)}</td></tr>`).join('') +
     `</tbody></table>
-    <p class="hint" style="margin:8px 0 0">共 ${items.length} 項,合計 <b>NT$ ${fmt(sum)}</b>${unparsed.length ? `;另有 ${unparsed.length} 列無法解析(已略過):${esc(unparsed.slice(0, 2).join(' / '))}${unparsed.length > 2 ? ' …' : ''}` : ''}</p>`;
+    <p class="hint" style="margin:8px 0 0">共 ${items.length} 項,合計 <b>¥ ${fmt(sum)}</b>${unparsed.length ? `;另有 ${unparsed.length} 列無法解析(已略過):${esc(unparsed.slice(0, 2).join(' / '))}${unparsed.length > 2 ? ' …' : ''}` : ''}</p>`;
   box.innerHTML = html;
   $('#btnBomConfirm').disabled = false;
 });
@@ -2410,7 +2435,7 @@ function applyDrawing(auto, ov) {
         renderBatchRows(true);
         const okRows = batchRows.filter(r => r.ok);
         const totalWith = okRows.reduce((s, r) => s + r.calc.withTax, 0);
-        toast(`一鍵導入完成:主報價已載入第 ${first.page} 張;批次 ${okRows.length}/${batchRows.length} 張,含稅合計 NT$ ${fmt(totalWith)}`);
+        toast(`一鍵導入完成:主報價已載入第 ${first.page} 張;批次 ${okRows.length}/${batchRows.length} 張,含稅合計 ¥ ${fmt(totalWith)}`);
       } else {
         drawPending = false;
       }
@@ -2670,7 +2695,7 @@ function renderBatchRows(silent) {
   if (hint) hint.innerHTML = batchActivePage
     ? `主報價已同步第 ${batchActivePage} 張(右側估價結果);點其他列「套用」可切換。尺寸欄以 DXF / 3D 幾何或圖面「長×寬×厚」為準,「≈」為圖面標註最大兩值推估;工時為時間型製程合計,損耗依材料利用率換算。`
     : '批次報價逐張圖紙計算;尺寸欄以 DXF / 3D 幾何或「長×寬×厚」標註為準,「≈」為推估值,每列「套用」會把該張圖紙分類帶入主報價表。';
-  if (!silent) toast(`批次報價完成:可計價 ${okN} / ${batchRows.length} 張,含稅合計 NT$ ${fmt(totalWith)}`);
+  if (!silent) toast(`批次報價完成:可計價 ${okN} / ${batchRows.length} 張,含稅合計 ¥ ${fmt(totalWith)}`);
   renderBatchSummary();
 }
 /* 整份報價彙總:所有可計價圖紙的工藝成本、管理費、利潤、稅金(用於估價結果主卡與成本結構) */
@@ -2735,7 +2760,7 @@ function renderBatchSummary() {
   box.innerHTML = `<h3 class="bd-title">圖紙明細(一鍵導入 · ${okRows.length} / ${rows.length} 項可計價)</h3>
     <div style="display:flex;justify-content:space-between;align-items:baseline;margin:2px 0 6px">
       <span class="muted" style="font-size:12px">含稅合計</span>
-      <b style="font-size:19px;color:var(--accent-2);font-variant-numeric:tabular-nums">NT$ ${fmt(totalWith)}</b>
+      <b style="font-size:19px;color:var(--accent-2);font-variant-numeric:tabular-nums">¥ ${fmt(totalWith)}</b>
     </div>
     <table class="bd-table">
       <tr><th class="num">頁</th><th>材質 / 工藝</th><th class="num">數量</th><th class="num">含稅單價</th><th class="num">含稅小計</th></tr>
@@ -2974,7 +2999,7 @@ function flushPendingQuote() {
       renderBatchRows(true);
       const okRows = batchRows.filter(r => r.ok);
       const totalWith = okRows.reduce((s, r) => s + r.calc.withTax, 0);
-      toast(`已依圖紙完成報價試算:主報價載入第 ${first.page} 張;批次 ${okRows.length}/${batchRows.length} 張,含稅合計 NT$ ${fmt(totalWith)},明細(尺寸/工藝/公差/工時/損耗/數量)已列於估價結果`);
+      toast(`已依圖紙完成報價試算:主報價載入第 ${first.page} 張;批次 ${okRows.length}/${batchRows.length} 張,含稅合計 ¥ ${fmt(totalWith)},明細(尺寸/工藝/公差/工時/損耗/數量)已列於估價結果`);
     } else {
       drawPending = false;
       toast('圖紙未辨識出可計價項目,請確認 PDF 文字層或手動填寫');
@@ -3414,17 +3439,17 @@ function buildSummaryText() {
   L.push(`客戶:${quote.customer || '—'}`);
   L.push(`品名:${quote.partName || '—'}${quote.partNo ? `(圖號 ${quote.partNo})` : ''}`);
   L.push(`數量:${c.qty} 件`);
-  L.push(`未稅單價:NT$ ${fmt(c.unitPre)} / 含稅單價:NT$ ${fmt(c.unitWith)}`);
-  L.push(`未稅總價:NT$ ${fmt(c.preTax)} / 含稅總價:NT$ ${fmt(c.withTax)}`);
+  L.push(`未稅單價:¥ ${fmt(c.unitPre)} / 含稅單價:¥ ${fmt(c.unitWith)}`);
+  L.push(`未稅總價:¥ ${fmt(c.preTax)} / 含稅總價:¥ ${fmt(c.withTax)}`);
   const agg = batchAggregate();
   if (agg) {
-    L.push(`【整份報價】可計價 ${agg.pages}/${agg.totalPages} 張、共 ${agg.qty} 件:未稅合計 NT$ ${fmt(agg.preTax)} / 含稅合計 NT$ ${fmt(agg.withTax)}`);
+    L.push(`【整份報價】可計價 ${agg.pages}/${agg.totalPages} 張、共 ${agg.qty} 件:未稅合計 ¥ ${fmt(agg.preTax)} / 含稅合計 ¥ ${fmt(agg.withTax)}`);
     const ar = (batchRows || []).find(r => r.page === batchActivePage && r.ok);
-    if (ar) L.push(`目前套用:第 ${ar.page} 張(單件含稅 NT$ ${fmt(ar.calc.unitWith)})`);
+    if (ar) L.push(`目前套用:第 ${ar.page} 張(單件含稅 ¥ ${fmt(ar.calc.unitWith)})`);
   }
   const tiers = tierData();
-  if (tiers.length > 1) L.push('階梯未稅單價:' + tiers.slice(0, 6).map(t => `${fmt(t.q)}件 NT$ ${fmt(t.unitPre)}`).join(' / '));
-  if (c.otfMode === 'separate' && c.otfTotal > 0) L.push(`一次性費用:NT$ ${fmt(c.otfTotal)}(另計)`);
+  if (tiers.length > 1) L.push('階梯未稅單價:' + tiers.slice(0, 6).map(t => `${fmt(t.q)}件 ¥ ${fmt(t.unitPre)}`).join(' / '));
+  if (c.otfMode === 'separate' && c.otfTotal > 0) L.push(`一次性費用:¥ ${fmt(c.otfTotal)}(另計)`);
   if (quote.note) L.push('備註:' + quote.note.replace(/\r?\n/g, ' / '));
   L.push(`有效期限:報價日起 ${num(settings.validDays, 30)} 天(${todayStr()})`);
   return L.join('\n');
@@ -3472,7 +3497,7 @@ function buildPrint() {
     if (num(quote.otf.jig) > 0) parts.push(`治具 ${fmt(quote.otf.jig)}`);
     if (num(quote.otf.prog) > 0) parts.push(`程式 ${fmt(quote.otf.prog)}`);
     if (num(quote.otf.sample) > 0) parts.push(`樣品 ${fmt(quote.otf.sample)}`);
-    otfBlock = `<div class="p-note" style="min-height:0"><b>一次性費用(另計,未含上方單價):</b>${parts.join(' · ')},合計 NT$ ${fmt(c.otfTotal)}(未稅)</div>`;
+    otfBlock = `<div class="p-note" style="min-height:0"><b>一次性費用(另計,未含上方單價):</b>${parts.join(' · ')},合計 ¥ ${fmt(c.otfTotal)}(未稅)</div>`;
   }
 
   const terms = (s.terms || '').trim();
@@ -3495,6 +3520,7 @@ function buildPrint() {
       <table class="p-meta">
         <tr><td>單號</td><td>${esc(quote.quoteNo || '—')}</td></tr>
         <tr><td>日期</td><td>${todayStr()}</td></tr>
+        <tr><td>幣別</td><td>人民幣 ¥</td></tr>
         <tr><td>有效期限</td><td>報價日起 ${num(s.validDays, 30)} 天</td></tr>
       </table>
     </div>
@@ -3503,7 +3529,7 @@ function buildPrint() {
       <tr><td class="lab">品名</td><td>${esc(quote.partName || '—')}</td><td class="lab">圖號</td><td>${esc(quote.partNo || '—')}</td></tr>
     </table>
     <table class="p-cost">
-      <thead><tr><th>項目</th><th class="r">金額 (NTD)</th></tr></thead>
+      <thead><tr><th>項目</th><th class="r">金額 (人民幣 ¥)</th></tr></thead>
       <tbody>${rows}</tbody>
     </table>
     <table class="p-price">
