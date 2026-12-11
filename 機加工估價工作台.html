@@ -104,6 +104,8 @@ textarea{resize:vertical}
 .unit-price .muted{font-size:12px;color:var(--muted)}
 .unit-price .big{font-size:34px;font-weight:800;color:var(--accent-2);font-variant-numeric:tabular-nums;line-height:1.2}
 .unit-price .sub{font-size:12px;color:var(--muted)}
+.applied-note{margin:8px 18px 0;padding:8px 10px;border:1px solid #cfe3f4;background:var(--accent-weak);border-radius:8px;font-size:12px;line-height:1.55;color:var(--ink)}
+.applied-note b{color:var(--accent-2)}
 .totals{padding:8px 18px 4px}
 .totals .row{display:flex;justify-content:space-between;font-size:13px;padding:4px 0;color:var(--muted)}
 .totals .row b{color:var(--ink);font-variant-numeric:tabular-nums}
@@ -276,9 +278,11 @@ footer.foot{max-width:1300px;margin:0 auto;padding:0 22px 28px;font-size:11px;co
 .p-note{margin-top:12px;min-height:40px}
 .p-terms{margin-top:10px;font-size:11.5px;color:#222;line-height:1.55}
 .p-sign{display:flex;justify-content:space-between;margin-top:40px}
+.legacy-warn{background:#8a2c17;color:#fff;padding:10px 16px;font-size:13.5px;line-height:1.6;text-align:center}
 </style>
 </head>
 <body>
+<div id="legacyWarn" class="legacy-warn" style="display:none">此瀏覽器版本過舊,無法完整執行本工具。請改用最新版 Chrome、Edge、Safari 或華為瀏覽器開啟(2019 年後的版本皆可)。</div>
 <div id="app">
   <header class="top">
     <div class="brand">
@@ -490,14 +494,15 @@ footer.foot{max-width:1300px;margin:0 auto;padding:0 22px 28px;font-size:11px;co
               <span class="tag" id="qtyTag">0 件</span>
             </div>
             <div class="unit-price">
-              <span class="muted">含稅單價</span>
+              <span class="muted" id="rUnitLabel">含稅單價</span>
               <div class="big" id="rUnit">0</div>
               <div class="sub" id="rUnitPre">未稅 0</div>
             </div>
+            <div class="applied-note" id="rApplied" hidden></div>
             <div class="totals">
               <div class="row"><span>含稅總價</span><b id="rTotal">0</b></div>
               <div class="row"><span>未稅總價</span><b id="rTotalPre">0</b></div>
-              <div class="row"><span>直接成本 (批量)</span><b id="rDirect">0</b></div>
+              <div class="row"><span id="rDirectLabel">直接成本 (批量)</span><b id="rDirect">0</b></div>
               <div class="row"><span>利潤率 (占未稅)</span><b id="rMargin">0%</b></div>
             </div>
             <div class="breakdown" id="rBatchSummary" hidden></div>
@@ -671,11 +676,25 @@ footer.foot{max-width:1300px;margin:0 auto;padding:0 22px 28px;font-size:11px;co
 <section id="print-area"></section>
 
 <script>
+/* 舊瀏覽器守門員(ES5):主程式使用 ES2018 語法;引擎過舊時顯示提示,避免空白頁 */
+(function () {
+  var ok = true;
+  try { new Function('return (a) => `${a}`;'); } catch (e) { ok = false; }
+  try { new Function('var o = {}; return { ...o };'); } catch (e) { ok = false; }
+  try { new Function('return async function () {};'); } catch (e) { ok = false; }
+  if (!window.TextDecoder || !window.FileReader || !window.Blob || !window.URL) ok = false;
+  if (!ok) { var el = document.getElementById('legacyWarn'); if (el) el.style.display = 'block'; }
+})();
+</script>
+
+<script>
 'use strict';
 /* ================= helpers ================= */
 const $  = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nn = (a, b) => (a == null ? b : a); // 相容:取代 ?? 運算符(ES2020),降低瀏覽器門檻
+const allMatches = (s, re) => { const r = new RegExp(re.source, re.flags.indexOf('g') >= 0 ? re.flags : re.flags + 'g'); const out = []; let m; while ((m = r.exec(s))) { out.push(m); if (m[0] === '') r.lastIndex += 1; } return out; }; // 相容:取代 String.prototype.matchAll(ES2020)
 const num = (v, d = 0) => { const n = Number(v); return Number.isFinite(n) ? n : d; };
 const fmt = n => new Intl.NumberFormat('zh-TW', { maximumFractionDigits: 0 }).format(Math.round(num(n)));
 const fmt1 = n => new Intl.NumberFormat('zh-TW', { maximumFractionDigits: 1 }).format(num(n));
@@ -783,13 +802,13 @@ function mergeQuote(q) {
   q = q || {};
   const d = defaultQuote();
   const out = {
-    customer: q.customer ?? d.customer,
-    quoteNo: q.quoteNo ?? d.quoteNo,
-    partName: q.partName ?? d.partName,
-    partNo: q.partNo ?? d.partNo,
-    qty: q.qty ?? d.qty,
-    note: q.note ?? d.note,
-    tierStr: q.tierStr ?? d.tierStr,
+    customer: nn(q.customer, d.customer),
+    quoteNo: nn(q.quoteNo, d.quoteNo),
+    partName: nn(q.partName, d.partName),
+    partNo: nn(q.partNo, d.partNo),
+    qty: nn(q.qty, d.qty),
+    note: nn(q.note, d.note),
+    tierStr: nn(q.tierStr, d.tierStr),
     inspect: Array.isArray(q.inspect) ? q.inspect.slice(0, 12) : [],
     otf: Object.assign(d.otf, q.otf || {}),
     sheet: Object.assign(d.sheet, q.sheet || {}),
@@ -1067,14 +1086,17 @@ function recalc() {
   const q = c.qty;
 
   // 空白狀態(一鍵清空後):不顯示任何預設數字
-  const blank = !String(quote.qty ?? '').trim() &&
+  const blank = !String(nn(quote.qty, '')).trim() &&
     !['sheet','cnc','weld','surface','purchase','assembly'].some(k => quote[k] && quote[k].on);
   if (blank) {
     $('#qtyTag').textContent = '—';
+    $('#rUnitLabel').textContent = '含稅單價';
     $('#rUnit').textContent = '0';
     $('#rUnitPre').textContent = '未稅 0';
+    $('#rApplied').hidden = true;
     $('#rTotal').textContent = '0';
     $('#rTotalPre').textContent = '0';
+    $('#rDirectLabel').textContent = '直接成本 (批量)';
     $('#rDirect').textContent = '0';
     $('#rMargin').textContent = '0.0%';
     $('#rBreakdown').innerHTML = '<p class="hint" style="margin:6px 0">尚未開始報價:請於左側填寫案件資訊並啟用製程,或使用「一鍵導入圖紙」。輸入後即時顯示估價結果。</p>';
@@ -1092,18 +1114,42 @@ function recalc() {
     }
   }
 
-  $('#qtyTag').textContent = `${q} 件`;
-  $('#rUnit').textContent = fmt(c.unitWith);
-  $('#rUnitPre').textContent = `未稅 ${fmt(c.unitPre)}`;
-  $('#rTotal').textContent = fmt(c.withTax);
-  $('#rTotalPre').textContent = fmt(c.preTax);
-  $('#rDirect').textContent = fmt(c.directBatch);
-  $('#rMargin').textContent = `${c.marginPct.toFixed(1)}%`;
+  // 多圖紙批次:估價結果與成本結構改以「整份報價(所有可計價圖紙)」彙總,主報價單件另標示
+  const agg = batchAggregate();
+  const activeRow = agg ? ((batchRows || []).find(r => r.page === batchActivePage && r.ok) || null) : null;
+  const appliedTag = activeRow ? `目前套用:第 ${activeRow.page} 張` : '';
+  if (agg) {
+    $('#qtyTag').textContent = `${agg.qty} 件 · ${agg.pages}/${agg.totalPages} 張`;
+    $('#rUnitLabel').textContent = '含稅合計(整份報價)';
+    $('#rUnit').textContent = fmt(agg.withTax);
+    $('#rUnitPre').textContent = `未稅合計 ${fmt(agg.preTax)} · ${agg.pages} 張圖紙 / ${agg.qty} 件`;
+    $('#rTotal').textContent = fmt(agg.withTax);
+    $('#rTotalPre').textContent = fmt(agg.preTax);
+    $('#rDirectLabel').textContent = `直接成本(整份 ${agg.pages} 張)`;
+    $('#rDirect').textContent = fmt(agg.direct);
+    $('#rMargin').textContent = `${agg.marginPct.toFixed(1)}%`;
+    $('#rApplied').hidden = false;
+    $('#rApplied').innerHTML = activeRow
+      ? `目前套用:<b>第 ${activeRow.page} 張</b>(單件 含稅 ${fmt(activeRow.calc.unitWith)} / 未稅 ${fmt(activeRow.calc.unitPre)};數量 ${activeRow.qty} 件)。上方金額與「成本結構」為整份 ${agg.pages} 張合計;「工藝流程、數量階梯、檢驗重點」與列印報價單為此張單件。`
+      : '整份報價彙總中;尚未套用任何單張圖紙,請於批次表點「套用」載入單件明細(工藝流程、數量階梯、檢驗重點)。';
+  } else {
+    $('#qtyTag').textContent = `${q} 件`;
+    $('#rUnitLabel').textContent = '含稅單價';
+    $('#rUnit').textContent = fmt(c.unitWith);
+    $('#rUnitPre').textContent = `未稅 ${fmt(c.unitPre)}`;
+    $('#rTotal').textContent = fmt(c.withTax);
+    $('#rTotalPre').textContent = fmt(c.preTax);
+    $('#rDirectLabel').textContent = '直接成本 (批量)';
+    $('#rDirect').textContent = fmt(c.directBatch);
+    $('#rMargin').textContent = `${c.marginPct.toFixed(1)}%`;
+    $('#rApplied').hidden = true;
+  }
 
   const sums = {};
-  c.lines.forEach(l => { sums[l.cat] = (sums[l.cat] || 0) + l.batch; });
-  const base = c.directBatch || 1;
-  let html = '<h3 class="bd-title">成本結構</h3>';
+  let base;
+  if (agg) { base = agg.direct || 1; Object.assign(sums, agg.cats); }
+  else { c.lines.forEach(l => { sums[l.cat] = (sums[l.cat] || 0) + l.batch; }); base = c.directBatch || 1; }
+  let html = `<h3 class="bd-title">成本結構${agg ? `(整份報價 ${agg.pages} 張 · ${agg.qty} 件,含所有加工件)` : ''}</h3>`;
   CATS.forEach((cat, i) => {
     if (!sums[cat]) return;
     const pct = Math.min(100, sums[cat] / base * 100);
@@ -1112,33 +1158,58 @@ function recalc() {
       <div class="bar"><i style="width:${pct.toFixed(1)}%;background:${CAT_COLORS[i]}"></i></div>
     </div>`;
   });
+  if (agg) {
+    html += `<div class="muted" style="font-size:12px;margin-top:4px">整份直接成本 ${fmt(agg.direct)} + 管理費 ${fmt(agg.overhead)} + 利潤 ${fmt(agg.profit)} + 稅金 ${fmt(agg.tax)} = <b>含稅合計 ${fmt(agg.withTax)}</b>(與圖紙明細一致)</div>`;
+  }
 
   if (c.route && c.route.length) {
-    html += '<h3 class="bd-title">工藝流程(每件工時)</h3><div class="route-wrap">';
+    html += `<h3 class="bd-title">工藝流程(${appliedTag ? appliedTag + ' · ' : ''}每件工時)</h3><div class="route-wrap">`;
     html += c.route.map(st => `<span class="route-chip${st.once ? ' once' : ''}">${esc(st.label)}${st.min > 0 ? ` <b>${fmt1(st.min)} 分${st.once ? '·一次' : ''}</b>` : ''}</span>`).join('<span class="route-arrow">→</span>');
     html += '</div>';
     html += `<div class="muted" style="font-size:12px;margin-top:6px">每件加工時間合計 <b>${fmt1(c.timeMin)} 分</b>(含一次性攤提 ÷ ${q} 件${c.tf !== 1 ? ';時間係數 ×' + c.tf.toFixed(2) : ''})</div>`;
   }
   if (Array.isArray(quote.inspect) && quote.inspect.length) {
-    html += `<h3 class="bd-title">檢驗重點(圖面標註)</h3><div class="route-wrap">${quote.inspect.map(t => `<span class="route-chip dim">${esc(t)}</span>`).join('')}</div>`;
+    html += `<h3 class="bd-title">檢驗重點(圖面標註${appliedTag ? ' · ' + appliedTag : ''})</h3><div class="route-wrap">${quote.inspect.map(t => `<span class="route-chip dim">${esc(t)}</span>`).join('')}</div>`;
   }
 
-  html += '<h3 class="bd-title">明細</h3><table class="bd-table">';
-  html += '<tr><th>項目</th><th style="text-align:right">單件</th><th style="text-align:right">批量</th></tr>';
-  c.lines.forEach(l => {
-    if (!(l.batch > 0)) return;
-    html += `<tr><td>${esc(l.label)}${l.fixed ? '<span class="mini-tag">一次</span>' : ''}</td><td class="num">${fmt1(l.per)}</td><td class="num">${fmt(l.batch)}</td></tr>`;
-  });
-  html += `<tr class="sub"><td>直接成本</td><td class="num">${fmt1(c.directPer)}</td><td class="num">${fmt(c.directBatch)}</td></tr>`;
-  html += `<tr><td>管理費 ${num(settings.rates.overheadPct)}%</td><td class="num"></td><td class="num">${fmt(c.overhead)}</td></tr>`;
-  html += `<tr><td>利潤 ${num(settings.rates.profitPct)}%</td><td class="num"></td><td class="num">${fmt(c.profit)}</td></tr>`;
-  html += `<tr><td>未稅</td><td class="num">${fmt(c.unitPre)}</td><td class="num">${fmt(c.preTax)}</td></tr>`;
-  html += `<tr><td>稅金 ${num(settings.rates.taxPct)}%</td><td class="num"></td><td class="num">${fmt(c.tax)}</td></tr>`;
-  html += `<tr class="grand"><td>含稅</td><td class="num">${fmt(c.unitWith)}</td><td class="num">${fmt(c.withTax)}</td></tr>`;
-  html += '</table>';
+  if (agg) {
+    // 明細整份彙總:同項目跨圖紙加總,與上方含稅合計可對帳
+    html += `<h3 class="bd-title">明細(整份報價 ${agg.pages} 張加總)</h3><table class="bd-table">`;
+    html += '<tr><th>項目</th><th>類別</th><th style="text-align:right">金額</th><th style="text-align:right">佔直接成本</th></tr>';
+    const itemRows = Object.keys(agg.items).map(k => {
+      const ix = k.indexOf('|');
+      const it = agg.items[k];
+      return { cat: k.slice(0, ix), label: k.slice(ix + 1), v: it.v, fixed: it.fixed };
+    }).sort((a, b) => (CATS.indexOf(a.cat) - CATS.indexOf(b.cat)) || (b.v - a.v));
+    itemRows.forEach(it => {
+      const pct = agg.direct > 0 ? it.v / agg.direct * 100 : 0;
+      html += `<tr><td>${esc(it.label)}${it.fixed ? '<span class="mini-tag">一次</span>' : ''}</td><td>${esc(it.cat)}</td><td class="num">${fmt(it.v)}</td><td class="num">${pct.toFixed(1)}%</td></tr>`;
+    });
+    html += `<tr class="sub"><td>直接成本(整份)</td><td></td><td class="num">${fmt(agg.direct)}</td><td class="num">100.0%</td></tr>`;
+    html += `<tr><td>管理費 ${num(settings.rates.overheadPct)}%</td><td></td><td class="num">${fmt(agg.overhead)}</td><td></td></tr>`;
+    html += `<tr><td>利潤 ${num(settings.rates.profitPct)}%</td><td></td><td class="num">${fmt(agg.profit)}</td><td></td></tr>`;
+    html += `<tr><td>未稅合計</td><td></td><td class="num">${fmt(agg.preTax)}</td><td></td></tr>`;
+    html += `<tr><td>稅金 ${num(settings.rates.taxPct)}%</td><td></td><td class="num">${fmt(agg.tax)}</td><td></td></tr>`;
+    html += `<tr class="grand"><td>含稅合計</td><td></td><td class="num">${fmt(agg.withTax)}</td><td></td></tr>`;
+    html += '</table>';
+  } else {
+    html += '<h3 class="bd-title">明細</h3><table class="bd-table">';
+    html += '<tr><th>項目</th><th style="text-align:right">單件</th><th style="text-align:right">批量</th></tr>';
+    c.lines.forEach(l => {
+      if (!(l.batch > 0)) return;
+      html += `<tr><td>${esc(l.label)}${l.fixed ? '<span class="mini-tag">一次</span>' : ''}</td><td class="num">${fmt1(l.per)}</td><td class="num">${fmt(l.batch)}</td></tr>`;
+    });
+    html += `<tr class="sub"><td>直接成本</td><td class="num">${fmt1(c.directPer)}</td><td class="num">${fmt(c.directBatch)}</td></tr>`;
+    html += `<tr><td>管理費 ${num(settings.rates.overheadPct)}%</td><td class="num"></td><td class="num">${fmt(c.overhead)}</td></tr>`;
+    html += `<tr><td>利潤 ${num(settings.rates.profitPct)}%</td><td class="num"></td><td class="num">${fmt(c.profit)}</td></tr>`;
+    html += `<tr><td>未稅</td><td class="num">${fmt(c.unitPre)}</td><td class="num">${fmt(c.preTax)}</td></tr>`;
+    html += `<tr><td>稅金 ${num(settings.rates.taxPct)}%</td><td class="num"></td><td class="num">${fmt(c.tax)}</td></tr>`;
+    html += `<tr class="grand"><td>含稅</td><td class="num">${fmt(c.unitWith)}</td><td class="num">${fmt(c.withTax)}</td></tr>`;
+    html += '</table>';
+  }
 
   const tierRows = tiers.map(t => `<tr${t.q === c.qty ? ' class="now"' : ''}><td>${fmt(t.q)} 件${t.q === c.qty ? ' <span class="mini-tag">目前</span>' : ''}</td><td class="num">${fmt(t.unitPre)}</td><td class="num">${fmt(t.unitWith)}</td><td class="num">${fmt(t.totalWith)}</td></tr>`).join('');
-  let tiersHtml = `<h3 class="bd-title">數量階梯(未稅 / 含稅)</h3><table class="bd-table"><tr><th>數量</th><th style="text-align:right">未稅單價</th><th style="text-align:right">含稅單價</th><th style="text-align:right">含稅總價</th></tr>${tierRows}</table>`;
+  let tiersHtml = `<h3 class="bd-title">數量階梯(${appliedTag ? appliedTag + ' · ' : ''}未稅 / 含稅)</h3><table class="bd-table"><tr><th>數量</th><th style="text-align:right">未稅單價</th><th style="text-align:right">含稅單價</th><th style="text-align:right">含稅總價</th></tr>${tierRows}</table>`;
   if (c.otfMode === 'separate' && c.otfTotal > 0) {
     tiersHtml += `<div class="muted" style="margin-top:6px;font-size:12px">一次性費用 NT$ ${fmt(c.otfTotal)} 另計(未稅),未含於上方單價。</div>`;
   }
@@ -1466,7 +1537,7 @@ function parseDXF(text) {
     if (tok[i][0] === '9' && tok[i][1] === '$INSUNITS') { units = parseInt(tok[i + 1][1], 10) || 0; break; }
   }
   const SCALE = { 1: 25.4, 2: 304.8, 4: 1, 5: 10, 6: 1000 };
-  const scale = SCALE[units] ?? 1;
+  const scale = nn(SCALE[units], 1);
 
   let s = -1, e = tok.length;
   for (let i = 0; i < tok.length; i++) if (tok[i][0] === '2' && tok[i][1] === 'ENTITIES') { s = i; break; }
@@ -1743,19 +1814,19 @@ function detectDrawingNotes(txt) {
   }
   // 檢驗重點尺寸(Ø/⌀/R/M 牙等;僅作展示,不進入計價)
   const dims = [];
-  for (const m of txt.matchAll(/[Ø⌀⌴⌵↧⏥]\s*\d+(?:\.\d+)?|\bR\s?\d+(?:\.\d+)?|\bM\s?(?:[2-9]|1[0-9]|2[0-4])(?!\d)/g)) {
+  for (const m of allMatches(txt, /[Ø⌀⌴⌵↧⏥]\s*\d+(?:\.\d+)?|\bR\s?\d+(?:\.\d+)?|\bM\s?(?:[2-9]|1[0-9]|2[0-4])(?!\d)/g)) {
     const tk = m[0].replace(/\s+/g, '');
     if (!dims.includes(tk)) dims.push(tk);
     if (dims.length >= 10) break;
   }
   notes.dims = dims;
   // 外形尺寸:長×寬×厚(合理範圍內視為外形並自動套用);純長×寬僅顯示不套用
-  for (const m of txt.matchAll(/(\d{1,4}(?:\.\d+)?)\s*[x×*]\s*(\d{1,4}(?:\.\d+)?)\s*[x×*]\s*(\d{1,2}(?:\.\d+)?)/g)) {
+  for (const m of allMatches(txt, /(\d{1,4}(?:\.\d+)?)\s*[x×*]\s*(\d{1,4}(?:\.\d+)?)\s*[x×*]\s*(\d{1,2}(?:\.\d+)?)/g)) {
     const L = +m[1], W = +m[2], T = +m[3];
     if (L >= 10 && L <= 3000 && W >= 10 && W <= 3000 && T >= 0.3 && T <= 60) { notes.size = { L, W, T }; break; }
   }
   if (!notes.size) {
-    for (const m of txt.matchAll(/(\d{2,4}(?:\.\d+)?)\s*[x×*]\s*(\d{2,4}(?:\.\d+)?)/g)) {
+    for (const m of allMatches(txt, /(\d{2,4}(?:\.\d+)?)\s*[x×*]\s*(\d{2,4}(?:\.\d+)?)/g)) {
       const L = +m[1], W = +m[2];
       if (L >= 10 && L <= 3000 && W >= 10 && W <= 3000) { notes.size2 = { L, W }; break; }
     }
@@ -1774,7 +1845,7 @@ function detectDrawingNotes(txt) {
       .replace(/±\s*\d+(?:\.\d+)?/g, ' ')
       .replace(/[A-Za-z]{1,4}\d{2,}[A-Za-z0-9._-]*/g, ' ');
     const vals = [];
-    for (const m of clean.matchAll(/(?:^|[^0-9.])(\d{2,4}(?:\.\d{1,2})?)(?![0-9.])/gm)) {
+    for (const m of allMatches(clean, /(?:^|[^0-9.])(\d{2,4}(?:\.\d{1,2})?)(?![0-9.])/gm)) {
       const v = +m[1];
       if (v >= 10 && v <= 3000) vals.push(v);
     }
@@ -1793,27 +1864,27 @@ function detectDrawingNotes(txt) {
     if (!tol || rank[c] > rank[tol]) tol = c;
   };
   const tolTxt = txt.replace(/\+\s*\/\s*-/g, '±');
-  for (const m of tolTxt.matchAll(/±\s*0?\.(\d{1,4})/g)) {
+  for (const m of allMatches(tolTxt, /±\s*0?\.(\d{1,4})/g)) {
     const v = parseFloat('0.' + m[1]);
     setT(v <= 0.0051 ? 'high' : v <= 0.0501 ? 'precision' : 'normal', m[0]);
   }
-  for (const m of txt.matchAll(/\+\s*0?\.(\d{1,4})\s*\/\s*-\s*0?\.(\d{1,4})/g)) {
+  for (const m of allMatches(txt, /\+\s*0?\.(\d{1,4})\s*\/\s*-\s*0?\.(\d{1,4})/g)) {
     const v = Math.max(parseFloat('0.' + m[1]), parseFloat('0.' + m[2]));
     setT(v <= 0.0051 ? 'high' : v <= 0.0501 ? 'precision' : 'normal', m[0]);
   }
-  for (const m of txt.matchAll(/(?:[0-9]\s*)?(?:H6|H7|h6|g6|f7)\b|\bIT[56]\b/g)) setT('precision', m[0]);
-  for (const m of txt.matchAll(/\bH5\b|\bIT5\b|\bh5\b/g)) setT('high', m[0]);
-  for (const m of txt.matchAll(/Ra\s*([\d.]+)/gi)) {
+  for (const m of allMatches(txt, /(?:[0-9]\s*)?(?:H6|H7|h6|g6|f7)\b|\bIT[56]\b/g)) setT('precision', m[0]);
+  for (const m of allMatches(txt, /\bH5\b|\bIT5\b|\bh5\b/g)) setT('high', m[0]);
+  for (const m of allMatches(txt, /Ra\s*([\d.]+)/gi)) {
     const v = parseFloat(m[1]);
     setT(v <= 0.4 ? 'high' : v <= 1.6 ? 'precision' : 'normal', m[0]);
   }
-  for (const m of txt.matchAll(/ISO\s*2768\s*[-:]\s*([fmc])\b/gi)) {
+  for (const m of allMatches(txt, /ISO\s*2768\s*[-:]\s*([fmc])\b/gi)) {
     const c = m[1].toLowerCase();
     setT(c === 'c' ? 'high' : c === 'f' ? 'precision' : 'normal', m[0]);
   }
   // 幾何公差(GD&T):符號或中文術語,後方可帶公差值
   const gdtRe = /(位置度|同心度|垂直度|平行度|平面度|真圓度|圓柱度|輪廓度|跳動|⌖|◎|⊥|∥|∠|⏥|⌭|⌰|↗|POSITION|CONCENTRICITY|PERPENDICULARITY|PARALLELISM|FLATNESS|ROUNDNESS|RUNOUT)\s*([0-9]*\.?[0-9]+)?/gi;
-  for (const m of txt.matchAll(gdtRe)) {
+  for (const m of allMatches(txt, gdtRe)) {
     const v = parseFloat(m[2]);
     setT(isFinite(v) && v > 0 && v <= 0.021 ? 'high' : 'precision', m[0]);
   }
@@ -1840,7 +1911,7 @@ function parseSTL(buf) {
   let isAscii = head.replace(/^\s+/, '').startsWith('solid');
   if (isAscii) {
     const txt = new TextDecoder('utf-8').decode(bytes);
-    for (const m of txt.matchAll(/vertex\s+([-\d.eE+]+)\s+([-\d.eE+]+)\s+([-\d.eE+]+)/g)) verts.push([+m[1], +m[2], +m[3]]);
+    for (const m of allMatches(txt, /vertex\s+([-\d.eE+]+)\s+([-\d.eE+]+)\s+([-\d.eE+]+)/g)) verts.push([+m[1], +m[2], +m[3]]);
     if (!verts.length || verts.length % 3 !== 0) isAscii = false;
     if (isAscii && buf.byteLength > 84) {
       const n0 = dv.getUint32(80, true);
@@ -1884,7 +1955,7 @@ function parseSTEP(text) {
   if (/CONVERSION_BASED_UNIT\s*\(\s*'INCH'/i.test(text)) scale = 25.4;
   else if (/CONVERSION_BASED_UNIT\s*\(\s*'FOOT'/i.test(text)) scale = 304.8;
   let x1 = Infinity, y1 = Infinity, z1 = Infinity, x2 = -Infinity, y2 = -Infinity, z2 = -Infinity, n = 0;
-  for (const m of text.matchAll(/CARTESIAN_POINT\s*\(\s*'[^']*'\s*,\s*\(\s*([-\d.eE+]+)\s*,\s*([-\d.eE+]+)\s*,\s*([-\d.eE+]+)\s*\)/g)) {
+  for (const m of allMatches(text, /CARTESIAN_POINT\s*\(\s*'[^']*'\s*,\s*\(\s*([-\d.eE+]+)\s*,\s*([-\d.eE+]+)\s*,\s*([-\d.eE+]+)\s*\)/g)) {
     const x = +m[1], y = +m[2], z = +m[3];
     if (![x, y, z].every(isFinite)) continue;
     if (x < x1) x1 = x; if (x > x2) x2 = x;
@@ -1964,22 +2035,22 @@ function pdfParseCMap(streams) {
   };
   for (const t of streams) {
     if (t.indexOf('beginbfchar') < 0 && t.indexOf('beginbfrange') < 0) continue;
-    for (const block of t.matchAll(/beginbfchar([\s\S]{0,40000}?)endbfchar/g)) {
-      for (const m of block[1].matchAll(/<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>/g)) {
+    for (const block of allMatches(t, /beginbfchar([\s\S]{0,40000}?)endbfchar/g)) {
+      for (const m of allMatches(block[1], /<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>/g)) {
         if (map.size > 8192) break;
         map.set(parseInt(m[1], 16), hexDst(m[2]));
       }
     }
-    for (const block of t.matchAll(/beginbfrange([\s\S]{0,40000}?)endbfrange/g)) {
-      for (const m of block[1].matchAll(/<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>/g)) {
+    for (const block of allMatches(t, /beginbfrange([\s\S]{0,40000}?)endbfrange/g)) {
+      for (const m of allMatches(block[1], /<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>/g)) {
         const lo = parseInt(m[1], 16), hi = parseInt(m[2], 16);
         const d0 = hexDst(m[3]);
         if (hi < lo || hi - lo > 2000 || !d0) continue;
         for (let c = lo; c <= hi; c++) map.set(c, d0.slice(0, -1) + String.fromCharCode(d0.charCodeAt(d0.length - 1) + (c - lo)));
       }
-      for (const m of block[1].matchAll(/<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*\[([\s\S]{0,8000}?)\]/g)) {
+      for (const m of allMatches(block[1], /<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*\[([\s\S]{0,8000}?)\]/g)) {
         let c = parseInt(m[1], 16);
-        for (const d of m[3].matchAll(/<([0-9A-Fa-f]+)>/g)) map.set(c++, hexDst(d[1]));
+        for (const d of allMatches(m[3], /<([0-9A-Fa-f]+)>/g)) map.set(c++, hexDst(d[1]));
       }
     }
   }
@@ -2076,8 +2147,8 @@ function pdfExtractTextOps(t) {
   while ((m = reHx.exec(t))) out.push({ s: m[1], hex: true });
   const reArr = /\[([\s\S]{1,6000}?)\]\s*TJ/g;
   while ((m = reArr.exec(t))) {
-    for (const sm of m[1].matchAll(/\(((?:\\.|[^\\()])*)\)/g)) out.push({ s: sm[1], hex: false });
-    for (const sm of m[1].matchAll(/<([0-9A-Fa-f\s]+)>/g)) out.push({ s: sm[1], hex: true });
+    for (const sm of allMatches(m[1], /\(((?:\\.|[^\\()])*)\)/g)) out.push({ s: sm[1], hex: false });
+    for (const sm of allMatches(m[1], /<([0-9A-Fa-f\s]+)>/g)) out.push({ s: sm[1], hex: true });
   }
   return out;
 }
@@ -2129,7 +2200,7 @@ async function parsePDFText(buf) {
     const n = Math.min(+nm[1], 4096), first = +fm[1];
     if (first <= 0 || first >= t.length) continue;
     const pairs = [];
-    for (const pm of t.slice(0, first).matchAll(/(\d+)\s+(\d+)/g)) pairs.push([+pm[1], +pm[2]]);
+    for (const pm of allMatches(t.slice(0, first), /(\d+)\s+(\d+)/g)) pairs.push([+pm[1], +pm[2]]);
     for (let i = 0; i < Math.min(n, pairs.length); i++) {
       const num = pairs[i][0];
       if (objNums.has(num)) continue;
@@ -2185,7 +2256,7 @@ async function parsePDFText(buf) {
     const allKids = new Set();
     for (const o of objs) {
       const km = /\/Kids\s*\[([^\]]*)\]/.exec(o.dict);
-      if (km) for (const r of km[1].matchAll(/(\d+)\s+\d+\s+R/g)) allKids.add(+r[1]);
+      if (km) for (const r of allMatches(km[1], /(\d+)\s+\d+\s+R/g)) allKids.add(+r[1]);
     }
     const pageNums = [];
     const visited = new Set();
@@ -2195,7 +2266,7 @@ async function parsePDFText(buf) {
       const o = objByNum.get(num);
       if (!o) return;
       const km = /\/Kids\s*\[([^\]]*)\]/.exec(o.dict);
-      if (km) { for (const r of km[1].matchAll(/(\d+)\s+\d+\s+R/g)) walk(+r[1], depth + 1); return; }
+      if (km) { for (const r of allMatches(km[1], /(\d+)\s+\d+\s+R/g)) walk(+r[1], depth + 1); return; }
       if (/\/Type\s*\/Page(?![a-zA-Z])/.test(o.dict)) pageNums.push(num);
     };
     for (const o of objs) {
@@ -2207,16 +2278,16 @@ async function parsePDFText(buf) {
         const cm = /\/Contents\s*(\[[^\]]*\]|\d+\s+\d+\s+R)/.exec(o.dict);
         const refs = [];
         if (cm) {
-          for (const r of cm[1].matchAll(/(\d+)\s+\d+\s+R/g)) {
+          for (const r of allMatches(cm[1], /(\d+)\s+\d+\s+R/g)) {
             const n = +r[1];
             if (streamTextByNum.has(n)) refs.push(n);
             else {
               const tgt = objByNum.get(n);
-              if (tgt && /^\s*\[/.test(tgt.dict)) for (const r2 of tgt.dict.matchAll(/(\d+)\s+\d+\s+R/g)) if (streamTextByNum.has(+r2[1])) refs.push(+r2[1]);
+              if (tgt && /^\s*\[/.test(tgt.dict)) for (const r2 of allMatches(tgt.dict, /(\d+)\s+\d+\s+R/g)) if (streamTextByNum.has(+r2[1])) refs.push(+r2[1]);
             }
           }
         }
-        return refs.flatMap(n => decodeOps(streamTextByNum.get(n)));
+        return refs.reduce((acc, n) => acc.concat(decodeOps(streamTextByNum.get(n))), []);
       });
     }
   } catch (e) { pages = []; }
@@ -2537,6 +2608,7 @@ function runBatchQuote() {
       proc: (sets.length ? batchProcText(nt) : (isDxf ? '板金(幾何)' : is3D ? 'CNC(3D 幾何)' : batchProcText(nt))) };
   });
   renderBatchRows();
+  recalc(); // 整份報價彙總同步至估價結果主卡
 }
 function renderBatchRows(silent) {
   const area = $('#batchArea');
@@ -2588,6 +2660,39 @@ function renderBatchRows(silent) {
     : '批次報價逐張圖紙計算;尺寸欄以 DXF / 3D 幾何或「長×寬×厚」標註為準,「≈」為推估值,每列「套用」會把該張圖紙分類帶入主報價表。';
   if (!silent) toast(`批次報價完成:可計價 ${okN} / ${batchRows.length} 張,含稅合計 NT$ ${fmt(totalWith)}`);
   renderBatchSummary();
+}
+/* 整份報價彙總:所有可計價圖紙的工藝成本、管理費、利潤、稅金(用於估價結果主卡與成本結構) */
+function batchAggregate() {
+  const all = batchRows || [];
+  const rows = all.filter(r => r.ok && r.calc);
+  if (!rows.length) return null;
+  const cats = {}, items = {};
+  let qty = 0, direct = 0, overhead = 0, profit = 0, preTax = 0, tax = 0, withTax = 0;
+  rows.forEach(r => {
+    const cc = r.calc;
+    qty += r.qty;
+    direct += cc.directBatch;
+    overhead += cc.overhead;
+    profit += cc.profit;
+    preTax += cc.preTax;
+    tax += cc.tax;
+    withTax += cc.withTax;
+    (cc.lines || []).forEach(l => {
+      if (!(l.batch > 0)) return;
+      cats[l.cat] = (cats[l.cat] || 0) + l.batch;
+      const key = l.cat + '|' + l.label;
+      if (!items[key]) items[key] = { v: 0, fixed: false };
+      items[key].v += l.batch;
+      if (l.fixed) items[key].fixed = true;
+    });
+  });
+  return {
+    rows: rows, pages: rows.length, totalPages: all.length, qty: qty,
+    direct: direct, overhead: overhead, profit: profit,
+    preTax: preTax, tax: tax, withTax: withTax,
+    marginPct: preTax > 0 ? profit / preTax * 100 : 0,
+    cats: cats, items: items
+  };
 }
 function renderBatchSummary() {
   const box = $('#rBatchSummary');
@@ -2735,8 +2840,8 @@ $('#drawDetect').addEventListener('click', e => {
   const pa = e.target.closest('[data-pageapply]');
   if (pa && drawParsed && drawParsed.pages && drawParsed.pages[+pa.dataset.pageapply]) {
     const idx = +pa.dataset.pageapply;
+    batchActivePage = idx + 1; // 先記錄,套用觸發的 recalc 才能標對「目前套用」張次
     applyDrawing(false, drawParsed.pages[idx]);
-    batchActivePage = idx + 1;
     renderBatchRows(true);
   }
 });
@@ -2916,7 +3021,7 @@ function renderRates() {
       <div class="grid tight">
         ${g.items.map(it => `
           <label class="field"><span>${it.label} (${it.unit})</span>
-            <input type="number" step="any" data-s="rates.${it.k}" value="${settings.rates[it.k] ?? ''}">
+            <input type="number" step="any" data-s="rates.${it.k}" value="${nn(settings.rates[it.k], '')}">
           </label>`).join('')}
       </div>
     </div>`).join('');
@@ -3078,7 +3183,7 @@ function renderHistory() {
       <td>${esc(h.partName || '—')}<span class="muted"> ${esc(h.partNo || '')}</span></td>
       <td class="num">${h.qty}</td>
       <td class="num">${fmt(h.unitPre)}</td>
-      <td><input type="number" class="act-input" data-act="${h.id}" min="0" step="any" placeholder="未填" value="${h.actualPre ?? ''}"></td>
+      <td><input type="number" class="act-input" data-act="${h.id}" min="0" step="any" placeholder="未填" value="${nn(h.actualPre, '')}"></td>
       <td class="num" id="diff-${h.id}">${diffHtml(h)}</td>
       <td>
         <select class="act-input stat-sel" data-st="${h.id}">
@@ -3260,7 +3365,7 @@ $('#historyBody').addEventListener('click', e => {
 
 $('#btnExportCsv').addEventListener('click', () => {
   if (!history.length) { toast('尚無紀錄可匯出'); return; }
-  const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const q = v => `"${String(nn(v, '')).replace(/"/g, '""')}"`;
   const head = ['日期','客戶','報價單號','品名','圖號','數量','未稅單價','含稅單價','未稅總價','含稅總價','實際成交單價(未稅)','差異%','狀態','未成交原因'];
   const rows = history.map(h => {
     let diff = '';
@@ -3299,6 +3404,12 @@ function buildSummaryText() {
   L.push(`數量:${c.qty} 件`);
   L.push(`未稅單價:NT$ ${fmt(c.unitPre)} / 含稅單價:NT$ ${fmt(c.unitWith)}`);
   L.push(`未稅總價:NT$ ${fmt(c.preTax)} / 含稅總價:NT$ ${fmt(c.withTax)}`);
+  const agg = batchAggregate();
+  if (agg) {
+    L.push(`【整份報價】可計價 ${agg.pages}/${agg.totalPages} 張、共 ${agg.qty} 件:未稅合計 NT$ ${fmt(agg.preTax)} / 含稅合計 NT$ ${fmt(agg.withTax)}`);
+    const ar = (batchRows || []).find(r => r.page === batchActivePage && r.ok);
+    if (ar) L.push(`目前套用:第 ${ar.page} 張(單件含稅 NT$ ${fmt(ar.calc.unitWith)})`);
+  }
   const tiers = tierData();
   if (tiers.length > 1) L.push('階梯未稅單價:' + tiers.slice(0, 6).map(t => `${fmt(t.q)}件 NT$ ${fmt(t.unitPre)}`).join(' / '));
   if (c.otfMode === 'separate' && c.otfTotal > 0) L.push(`一次性費用:NT$ ${fmt(c.otfTotal)}(另計)`);
