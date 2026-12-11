@@ -1,26 +1,3545 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="refresh" content="0; url=%E6%A9%9F%E5%8A%A0%E5%B7%A5%E4%BC%B0%E5%83%B9%E5%B7%A5%E4%BD%9C%E5%8F%B0.html">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
 <title>機加工估價工作台</title>
 <style>
-  body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f5f8fc;color:#23405c;
-    font-family:-apple-system,"Segoe UI","Noto Sans TC","Microsoft JhengHei",sans-serif}
-  main{text-align:center;padding:24px}
-  h1{font-size:20px;margin:0 0 8px}
-  p{font-size:13px;color:#5a7288;margin:0 0 16px}
-  a{display:inline-block;background:#006DB6;color:#fff;text-decoration:none;border-radius:8px;
-    padding:10px 18px;font-size:14px}
+:root{
+  --bg:#eef2f7; --panel:#ffffff; --ink:#17222e; --muted:#61708a;
+  --line:#dbe3ee; --accent:#006DB6; --accent-2:#0a4d7d;
+  --accent-weak:#e8f2fa; --ok:#0e766e; --bad:#b5371f;
+  --radius:12px; --shadow:0 1px 2px rgba(16,36,58,.06),0 6px 18px rgba(16,36,58,.05);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink); font-size:14px; line-height:1.55;
+  font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei","Heiti TC",system-ui,sans-serif;
+}
+h1,h2,h3,h4{margin:0;font-weight:700}
+button{font-family:inherit}
+input,select,textarea{font-family:inherit}
+
+/* ---------- header ---------- */
+.top{position:sticky;top:0;z-index:20;background:#0d1e2e;color:#fff;
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  padding:10px 22px;box-shadow:0 2px 10px rgba(0,0,0,.18);flex-wrap:wrap}
+.brand{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.brand h1{font-size:17px;letter-spacing:.5px}
+.brand .sub{font-size:11px;color:#9fb3c8}
+.tabs{display:flex;gap:4px}
+.tabbtn{background:transparent;border:0;color:#b9c9da;padding:8px 14px;border-radius:8px;cursor:pointer;font-size:13px;transition:.15s}
+.tabbtn:hover:not(.active){background:rgba(255,255,255,.08)}
+.tabbtn.active{background:var(--accent);color:#fff}
+.resetbtn{background:transparent;border:1px solid rgba(255,150,140,.5);color:#ffd2cc;padding:8px 14px;border-radius:8px;cursor:pointer;font-size:13px;transition:.15s;margin-left:6px}
+.resetbtn:hover{background:rgba(255,120,100,.16);border-color:rgba(255,150,140,.75)}
+
+/* ---------- layout ---------- */
+main{max-width:1300px;margin:0 auto;padding:18px 22px 70px}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) 405px;gap:16px;align-items:start}
+@media(max-width:1080px){.workspace{grid-template-columns:minmax(0,1fr)}}
+.stack{display:flex;flex-direction:column;gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.card + .card{margin-top:16px}
+.stack .card + .card{margin-top:0}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:13px 18px;border-bottom:1px solid var(--line)}
+.card-head h2{font-size:14px;letter-spacing:.3px}
+.card-body{padding:16px 18px}
+.hint{font-size:11.5px;color:var(--muted);margin:10px 18px 14px;line-height:1.6;overflow-wrap:anywhere}
+.card-body .hint{margin:6px 0 0}
+.mt{margin-top:10px!important}
+
+/* ---------- forms ---------- */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:12px}
+.field{display:block;min-width:0}
+.field > span{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+.field > span.inline{display:flex;align-items:center;gap:6px}
+.field input,.field select,.field textarea{
+  width:100%;min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:8px;
+  background:#fff;color:inherit;font-size:13.5px;transition:border-color .15s, box-shadow .15s;
+}
+.field input:focus,.field select:focus,.field textarea:focus{
+  outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-weak);
+}
+.field.wide{grid-column:1/-1}
+.inline{display:flex;gap:6px}
+.inline input{flex:1}
+textarea{resize:vertical}
+
+/* switch */
+.switch{position:relative;width:44px;height:24px;flex:0 0 auto}
+.switch input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;z-index:2}
+.switch .track{position:absolute;inset:0;background:#c8d4e2;border-radius:999px;transition:.2s;pointer-events:none}
+.switch .track::after{content:'';position:absolute;width:18px;height:18px;border-radius:50%;
+  background:#fff;top:3px;left:3px;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.switch input:checked + .track{background:var(--accent)}
+.switch input:checked + .track::after{left:23px}
+
+.proccard.off .card-body,.proccard.off .hint{opacity:.35;pointer-events:none}
+
+/* ---------- buttons ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  padding:9px 14px;border-radius:9px;border:1px solid var(--line);background:#fff;
+  color:var(--ink);font-size:13px;cursor:pointer;transition:.15s}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.btn.primary:hover{background:#005b97;border-color:#005b97;color:#fff}
+.btn.ghost{background:transparent}
+.btn.danger{color:var(--bad)}
+.mini{padding:4px 10px;font-size:12px;border-radius:7px;border:1px solid var(--line);
+  background:#fff;cursor:pointer;color:var(--ink);transition:.15s;white-space:nowrap}
+.mini:hover{border-color:var(--accent);color:var(--accent)}
+.mini.danger{color:var(--bad)}
+.mini.danger:hover{border-color:var(--bad);color:var(--bad)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.actions .btn{flex:1;min-width:120px}
+
+/* ---------- results ---------- */
+.results .card{position:sticky;top:76px;max-height:calc(100vh - 92px);overflow:auto}
+@media(max-width:1080px){.results .card{position:static;max-height:none}}
+.unit-price{padding:16px 18px 6px;text-align:center}
+.unit-price .muted{font-size:12px;color:var(--muted)}
+.unit-price .big{font-size:34px;font-weight:800;color:var(--accent-2);font-variant-numeric:tabular-nums;line-height:1.2}
+.unit-price .sub{font-size:12px;color:var(--muted)}
+.applied-note{margin:8px 18px 0;padding:8px 10px;border:1px solid #cfe3f4;background:var(--accent-weak);border-radius:8px;font-size:12px;line-height:1.55;color:var(--ink)}
+.applied-note b{color:var(--accent-2)}
+.totals{padding:8px 18px 4px}
+.totals .row{display:flex;justify-content:space-between;font-size:13px;padding:4px 0;color:var(--muted)}
+.totals .row b{color:var(--ink);font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font-size:11px;color:var(--accent-2);background:var(--accent-weak);
+  border-radius:99px;padding:2px 10px;font-weight:600}
+.breakdown{padding:6px 18px 0}
+.bd-title{font-size:12px;color:var(--muted);font-weight:600;margin:12px 0 6px;letter-spacing:.5px}
+.bd-row{margin:7px 0}
+.bd-head{display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px}
+.bd-head span:last-child{font-variant-numeric:tabular-nums;color:var(--muted)}
+.bar{height:6px;background:#e7edf5;border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;background:var(--accent);transition:width .25s}
+.bd-table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:2px}
+.bd-table th{font-size:11px;color:var(--muted);font-weight:500;text-align:left;padding:4px 2px;border-bottom:1px solid var(--line)}
+.bd-table td{padding:5px 2px;border-bottom:1px dashed var(--line)}
+.bd-table .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bd-table tr.sub td{border-top:1px solid var(--line);font-weight:700;border-bottom:0}
+.bd-table tr.grand td{color:var(--accent-2);font-weight:800;font-size:13.5px;border-bottom:0}
+.mini-tag{margin-left:6px;padding:0 7px;font-size:10px;background:#f1f4f8;color:var(--muted);border-radius:99px;vertical-align:1px}
+.route-wrap{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0 4px}
+.route-chip{display:inline-flex;align-items:center;gap:3px;background:#f1f6fb;border:1px solid #d7e6f4;color:#20507d;border-radius:8px;padding:3px 9px;font-size:12px}
+.route-chip b{font-variant-numeric:tabular-nums;color:#0a5eaa;font-weight:700}
+.route-chip.once{background:#fdf6ec;border-color:#f0ddba;color:#8a5a12}
+.route-chip.once b{color:#8a5a12}
+.route-chip.dim{background:#f7f9fb;border-color:var(--line);color:var(--ink)}
+.route-arrow{color:#9db2c7;font-size:11px}
+.warn{background:#fff7e6;border:1px solid #f1d9a8;color:#8a5a12;border-radius:8px;padding:7px 10px;font-size:12px;margin:10px 0 4px}
+.warn.bad{background:#fdecea;border-color:#f3b5ae;color:#a12a1f}
+.bd-table tr.now td{background:#eef5fc}
+.bd-table tr.now td:first-child{font-weight:700;color:var(--accent)}
+.stat-row{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 6px}
+.stat{flex:1;min-width:88px;background:#f7f9fb;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.stat b{display:block;font-size:19px;color:var(--accent);font-variant-numeric:tabular-nums;line-height:1.2}
+.stat span{font-size:11px;color:var(--muted)}
+.stat.ok b{color:var(--ok)}
+.stat.bad b{color:var(--bad)}
+.reason-bars{margin-top:6px}
+.details-formula{margin:12px 18px 16px;font-size:12px}
+.details-formula summary{cursor:pointer;color:var(--accent);font-size:12px;font-weight:600}
+.details-formula ul{margin:8px 0 0;padding-left:18px}
+.details-formula li{margin:5px 0;color:var(--muted);line-height:1.5}
+
+/* purchase rows */
+.prow{display:grid;grid-template-columns:1.7fr .75fr .75fr .8fr auto;gap:8px;align-items:center;margin-bottom:8px}
+.phead{display:grid;grid-template-columns:1.7fr .75fr .75fr .8fr auto;gap:8px;font-size:11px;color:var(--muted);margin-bottom:6px}
+.prow input{padding:7px 9px;border:1px solid var(--line);border-radius:8px;width:100%;min-width:0;font-size:13px}
+.prow input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-weak)}
+.psub{text-align:right;font-size:12.5px;font-variant-numeric:tabular-nums;color:var(--muted)}
+@media(max-width:640px){.prow,.phead{grid-template-columns:1fr 1fr 1fr auto}.phead{display:none}}
+
+/* settings */
+.rate-group{margin-bottom:8px}
+.rate-group h4{font-size:12.5px;color:var(--accent-2);margin:10px 0 8px}
+.rate-group:first-child h4{margin-top:0}
+.grid.tight{gap:10px}
+.table{width:100%;border-collapse:collapse;font-size:13px}
+.table th{text-align:left;color:var(--muted);font-weight:500;font-size:11.5px;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.table td{padding:6px 8px;border-bottom:1px dashed var(--line);vertical-align:middle}
+.table input,.table select{padding:6px 8px;border:1px solid var(--line);border-radius:7px;width:100%;font-size:13px;background:#fff}
+.table input:focus,.table select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-weak)}
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.table .r{text-align:right}
+.empty{padding:42px 20px;text-align:center;color:var(--muted);font-size:13px}
+.muted{color:var(--muted)}
+
+/* history */
+#historyTable{table-layout:fixed}
+#historyTable td{font-size:12.5px;overflow-wrap:break-word}
+#historyTable th:nth-child(1),#historyTable td:nth-child(1){width:112px}
+#historyTable th:nth-child(4),#historyTable td:nth-child(4){width:52px}
+#historyTable th:nth-child(5),#historyTable td:nth-child(5){width:84px}
+#historyTable th:nth-child(6),#historyTable td:nth-child(6){width:104px}
+#historyTable th:nth-child(7),#historyTable td:nth-child(7){width:62px}
+#historyTable th:nth-child(8),#historyTable td:nth-child(8){width:112px}
+#historyTable th:nth-child(9),#historyTable td:nth-child(9){width:118px}
+#historyTable .num{text-align:right;font-variant-numeric:tabular-nums}
+.act-input{width:100%;padding:5px 7px;border:1px solid var(--line);border-radius:7px;font:inherit;font-size:12.5px;background:#fff}
+.stat-sel{font-size:12px;padding:4px 5px}
+.act-input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-weak)}
+.diff{font-weight:600;white-space:nowrap}
+.diff.pos{color:var(--bad)}
+.diff.neg{color:var(--ok)}
+.calib-row{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.calib-num{font-size:14px}
+.calib-num b{font-size:17px;color:var(--accent);font-variant-numeric:tabular-nums}
+.detect-grid{display:flex;flex-direction:column;gap:5px;margin-top:10px;font-size:13px}
+.detect-row{display:flex;gap:10px;align-items:baseline;line-height:1.55}
+.detect-row .k{flex:none;min-width:44px;color:var(--muted);font-size:12px}
+.proc-chips{display:flex;flex-wrap:wrap;gap:6px}
+.proc-chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;border:1px solid var(--line);border-radius:999px;padding:3px 10px;background:#fff;cursor:pointer}
+.proc-chip input{accent-color:var(--accent);margin:0}
+.proc-chip.note{color:var(--muted);background:#fafbfc;cursor:default}
+.batch-wrap{overflow-x:auto;margin-top:10px}
+.batch-table{width:100%;border-collapse:collapse;font-size:11.5px}
+.batch-table th,.batch-table td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left;white-space:nowrap}
+.batch-table th{color:var(--muted);font-weight:600;background:rgba(0,0,0,.02)}
+.batch-table .num,.batch-table th.num{text-align:right;font-variant-numeric:tabular-nums}
+.batch-table .bt-proc{max-width:160px;overflow:hidden;text-overflow:ellipsis}
+.batch-table tfoot td{font-weight:600}
+.batch-table .btn{padding:2px 9px;font-size:12px;border-radius:6px}
+.batch-table tbody tr.active td{background:var(--accent-weak)}
+.batch-table tbody tr.active td:first-child{box-shadow:inset 3px 0 0 var(--accent);font-weight:700;color:var(--accent)}
+.batch-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+@media(max-width:720px){
+  .field input,.field select,.field textarea,.prow input,.table input,.table select,.modal-body textarea{font-size:16px}
+  .batch-table .btn{padding:6px 10px;font-size:12.5px}
+  #historyTable th:nth-child(1),#historyTable td:nth-child(1),
+  #historyTable th:nth-child(2),#historyTable td:nth-child(2),
+  #historyTable th:nth-child(4),#historyTable td:nth-child(4),
+  #historyTable th:nth-child(5),#historyTable td:nth-child(5){display:none}
+  #historyTable th:nth-child(6),#historyTable td:nth-child(6){width:80px}
+  #historyTable th:nth-child(7),#historyTable td:nth-child(7){width:48px}
+  #historyTable th:nth-child(8),#historyTable td:nth-child(8){width:92px}
+  #historyTable th:nth-child(9),#historyTable td:nth-child(9){width:96px}
+  #historyTable th{font-size:11px;white-space:normal}
+  #historyTable .stat-sel{font-size:11px}
+  .stat{min-width:calc(50% - 10px)}
+}
+
+/* modal */
+.modal-mask{position:fixed;inset:0;background:rgba(13,30,46,.55);z-index:60;display:flex;align-items:flex-start;justify-content:center;padding:56px 16px;overflow:auto}
+.modal-mask[hidden]{display:none}
+.modal{background:#fff;border-radius:14px;max-width:780px;width:100%;box-shadow:0 24px 70px rgba(0,0,0,.35)}
+.modal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.modal-head h2{font-size:15px}
+.modal-body{padding:16px 18px}
+.modal-body textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit;font-size:13px;resize:vertical}
+.modal-body textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-weak)}
+.bom-opts{display:flex;align-items:center;gap:16px;margin:10px 0;font-size:13px;color:var(--muted);flex-wrap:wrap}
+.bom-opts label{display:flex;align-items:center;gap:6px;cursor:pointer}
+.bom-opts input[type="radio"]{accent-color:var(--accent);margin:0}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+.dxf-status{flex:1;min-width:0;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.checkline{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);margin-top:8px;cursor:pointer;user-select:none}
+.checkline input{accent-color:var(--accent);margin:0}
+
+/* toast */
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);
+  background:#0d1e2e;color:#fff;padding:10px 20px;border-radius:10px;font-size:13px;
+  opacity:0;pointer-events:none;transition:.25s;z-index:99;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+footer.foot{max-width:1300px;margin:0 auto;padding:0 22px 28px;font-size:11px;color:var(--muted)}
+
+/* ---------- print ---------- */
+#print-area{display:none}
+@media print{
+  body{background:#fff}
+  #app{display:none!important}
+  #print-area{display:block;color:#111;font-size:12px}
+  @page{margin:15mm 13mm}
+}
+#print-area .p-head{display:flex;justify-content:space-between;align-items:flex-start;
+  border-bottom:2px solid #111;padding-bottom:10px;margin-bottom:12px}
+#print-area h1{font-size:22px;margin:0;letter-spacing:10px;font-weight:700}
+.p-company{font-size:15px;font-weight:700;margin-bottom:8px}
+.p-meta{border-collapse:collapse;font-size:11px}
+.p-meta td{padding:2px 6px}
+.p-info{width:100%;border-collapse:collapse;margin-bottom:12px}
+.p-info td{border:1px solid #999;padding:6px 8px}
+.p-info .lab{width:72px;background:#f2f2f2;font-weight:600}
+.p-cost{width:100%;border-collapse:collapse}
+.p-cost th,.p-cost td{border:1px solid #999;padding:6px 8px}
+.p-cost th{background:#f2f2f2;text-align:left}
+.p-cost .r,.p-price .r{text-align:right;font-variant-numeric:tabular-nums}
+.p-cost tr.sub td{font-weight:700}
+.p-cost tr.grand td{font-weight:800;font-size:13px}
+.p-price{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}
+.p-price td{border:1px solid #999;padding:8px}
+.p-note{margin-top:12px;min-height:40px}
+.p-terms{margin-top:10px;font-size:11.5px;color:#222;line-height:1.55}
+.p-sign{display:flex;justify-content:space-between;margin-top:40px}
+.legacy-warn{background:#8a2c17;color:#fff;padding:10px 16px;font-size:13.5px;line-height:1.6;text-align:center}
 </style>
 </head>
 <body>
-<main>
-  <h1>機加工估價工作台</h1>
-  <p>單機離線版網頁工具正在載入…若未自動跳轉,請點下方按鈕。</p>
-  <a href="%E6%A9%9F%E5%8A%A0%E5%B7%A5%E4%BC%B0%E5%83%B9%E5%B7%A5%E4%BD%9C%E5%8F%B0.html">開啟估價工作台</a>
-</main>
-<script>location.replace('%E6%A9%9F%E5%8A%A0%E5%B7%A5%E4%BC%B0%E5%83%B9%E5%B7%A5%E4%BD%9C%E5%8F%B0.html');</script>
+<div id="legacyWarn" class="legacy-warn" style="display:none">此瀏覽器版本過舊,無法完整執行本工具。請改用最新版 Chrome、Edge、Safari 或華為瀏覽器開啟(2019 年後的版本皆可)。</div>
+<div id="app">
+  <header class="top">
+    <div class="brand">
+      <h1>機加工估價工作台</h1>
+      <span class="sub">板金 · CNC · 焊接鉚接 · 表面處理 | 參數式成本模型</span>
+    </div>
+    <nav class="tabs">
+      <button class="tabbtn active" data-tab="quote">報價試算</button>
+      <button class="tabbtn" data-tab="settings">費率與材料</button>
+      <button class="tabbtn" data-tab="history">報價紀錄</button>
+      <button class="resetbtn" id="btnResetAll" type="button" title="清除報價、案件資訊、匯入圖紙與批次結果、紀錄、自訂費率,恢復空白工作台">一鍵清空</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ================= 報價試算 ================= -->
+    <section id="tab-quote">
+      <div class="workspace">
+        <div class="stack">
+
+          <div class="card">
+            <div class="card-head">
+              <h2>圖紙匯入 (PDF / 2D / 3D)</h2>
+              <span class="tag">PDF · DXF · STL · STEP</span>
+            </div>
+            <div class="card-body">
+              <div class="inline" style="align-items:center">
+                <input type="file" id="drawFile" accept=".pdf,.dxf,.stl,.step,.stp" multiple style="display:none">
+                <button type="button" class="btn primary" id="btnDraw">一鍵導入圖紙…</button>
+                <span class="dxf-status" id="drawStatus">可一次選多個圖檔:PDF 多圖紙逐頁展開,或混合 DXF / 3D;自動識別尺寸、材質、工藝、公差、工時、損耗、數量</span>
+              </div>
+              <label class="checkline"><input type="checkbox" id="autoApplyDraw" checked> 匯入後自動套用並完成報價(多圖紙自動批次並載入首張至主報價;取消勾選改為手動確認)</label>
+              <div id="drawDetect"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h2>案件資訊</h2></div>
+            <div class="card-body grid">
+              <label class="field"><span>客戶</span><input data-k="customer" type="text" placeholder="客戶名稱"></label>
+              <label class="field"><span>報價單號</span><input data-k="quoteNo" type="text" placeholder="如 Q-2026-001"></label>
+              <label class="field"><span>品名</span><input data-k="partName" type="text" placeholder="零件名稱"></label>
+              <label class="field"><span>圖號 / 料號</span><input data-k="partNo" type="text" placeholder="圖號"></label>
+              <label class="field"><span>數量 (件)</span><input data-k="qty" type="number" min="1" step="1"></label>
+              <label class="field wide"><span>階梯數量（逗號分隔,試算與列印用）</span><input data-k="tierStr" type="text" placeholder="1,10,50,100,500"></label>
+            </div>
+          </div>
+
+          <div class="card" id="card-otf">
+            <div class="card-head">
+              <h2>一次性費用</h2>
+              <span class="tag">模具 / 治具 / 程式 / 樣品</span>
+            </div>
+            <div class="card-body grid">
+              <label class="field"><span>模具 / 開模費 (元)</span><input data-k="otf.die" type="number" step="any" min="0"></label>
+              <label class="field"><span>治具費 (元)</span><input data-k="otf.jig" type="number" step="any" min="0"></label>
+              <label class="field"><span>程式費 (元)</span><input data-k="otf.prog" type="number" step="any" min="0"></label>
+              <label class="field"><span>樣品 / 試作費 (元)</span><input data-k="otf.sample" type="number" step="any" min="0"></label>
+              <label class="field"><span>攤提方式</span>
+                <select data-k="otf.mode">
+                  <option value="amortize">攤入單價（依數量,計入管理費與利潤）</option>
+                  <option value="separate">單獨列示（另計,不計入單價）</option>
+                </select>
+              </label>
+            </div>
+            <p class="hint">攤入:總額 ÷ 報價數量計入單價,再依序套用管理費、利潤與稅;單獨列示:不影響單價,於結果與報價單標示「另計」。</p>
+          </div>
+
+          <div class="card proccard" id="card-sheet">
+            <div class="card-head">
+              <h2>板金切割 / 折彎</h2>
+              <label class="switch"><input type="checkbox" data-k="sheet.on"><span class="track"></span></label>
+            </div>
+            <div class="card-body grid">
+              <label class="field"><span>材質</span><select data-k="sheet.matId" data-list="sheetMat"></select></label>
+              <label class="field"><span>板厚 (mm)</span><input data-k="sheet.t" type="number" step="any"></label>
+              <label class="field"><span>展開長 (mm)</span><input data-k="sheet.L" type="number" step="any"></label>
+              <label class="field"><span>展開寬 (mm)</span><input data-k="sheet.W" type="number" step="any"></label>
+              <label class="field"><span>切割方式</span>
+                <select data-k="sheet.method">
+                  <option value="laser">光纖雷射</option>
+                  <option value="nct">NCT 沖孔</option>
+                  <option value="none">不切割</option>
+                </select>
+              </label>
+              <label class="field"><span>切割線長 (mm)</span>
+                <span class="inline">
+                  <input data-k="sheet.cutLen" type="number" step="any">
+                  <button type="button" class="mini" id="btnEstCut" title="以外形周長 + 每孔約 63mm 估算">估算</button>
+                </span>
+              </label>
+              <label class="field"><span>沖孔 / 穿孔數</span><input data-k="sheet.holes" type="number" step="any"></label>
+              <label class="field"><span>折彎刀數</span><input data-k="sheet.bends" type="number" step="any"></label>
+              <label class="field"><span>調機 / 換模 (min, 一次性)</span><input data-k="sheet.setupMin" type="number" step="any"></label>
+              <div class="field wide">
+                <span>DXF 展料圖(選填:自動回填線長、尺寸、孔數)</span>
+                <span class="inline">
+                  <input type="file" id="dxfFile" accept=".dxf,text/plain" style="display:none">
+                  <button type="button" class="mini" id="btnDxf">選擇 DXF…</button>
+                  <span class="dxf-status" id="dxfStatus">尚未載入</span>
+                </span>
+              </div>
+            </div>
+            <p class="hint">切割線長 ≈ 外輪廓周長 + 各孔周長。雷射:孔含在線長;NCT:線長另加沖孔數計費。支援 ASCII DXF(LINE/ARC/CIRCLE/LWPOLYLINE/POLYLINE/ELLIPSE/SPLINE;INSERT 圖塊請先炸開)。</p>
+          </div>
+
+          <div class="card proccard" id="card-cnc">
+            <div class="card-head">
+              <h2>CNC 銑 / 車</h2>
+              <label class="switch"><input type="checkbox" data-k="cnc.on"><span class="track"></span></label>
+            </div>
+            <div class="card-body grid">
+              <label class="field"><span>材質 (塊材)</span><select data-k="cnc.matId" data-list="blockMat"></select></label>
+              <label class="field"><span>加工機型</span>
+                <select data-k="cnc.machine">
+                  <option value="mill">銑床</option>
+                  <option value="lathe">車床</option>
+                </select>
+              </label>
+              <label class="field"><span>毛坯長 L (mm)</span><input data-k="cnc.L" type="number" step="any"></label>
+              <label class="field"><span>毛坯寬 W (mm)</span><input data-k="cnc.W" type="number" step="any"></label>
+              <label class="field"><span>毛坯高 H (mm)</span><input data-k="cnc.H" type="number" step="any"></label>
+              <label class="field"><span>移除體積 (cm³)</span><input data-k="cnc.removeVol" type="number" step="any"></label>
+              <label class="field"><span>移除率 (cm³/min, 空=設定值)</span><input data-k="cnc.mrr" type="number" step="any" placeholder="依設定"></label>
+              <label class="field"><span>公差等級</span>
+                <select data-k="cnc.tol">
+                  <option value="normal">一般 (±0.1)</option>
+                  <option value="precision">精密 (±0.02)</option>
+                  <option value="high">高精密 (±0.005 / H6)</option>
+                </select>
+              </label>
+              <label class="field"><span>精加工時間 (min)</span><input data-k="cnc.finishMin" type="number" step="any"></label>
+              <label class="field"><span>裝夾次數</span><input data-k="cnc.setups" type="number" step="any"></label>
+              <label class="field"><span>每次裝夾 (min)</span><input data-k="cnc.setupMin" type="number" step="any"></label>
+              <label class="field"><span>換刀次數</span><input data-k="cnc.tools" type="number" step="any"></label>
+              <label class="field"><span>每次換刀 (min)</span><input data-k="cnc.toolMin" type="number" step="any"></label>
+              <label class="field"><span>程式準備 (min, 一次性)</span><input data-k="cnc.progMin" type="number" step="any"></label>
+            </div>
+            <p class="hint">公差等級作用於 CNC 加工工時:一般 ×1、精密 ×1.4、高精密 ×1.9。圖紙匯入會依 ±、H7、Ra 等標註自動判定再套用。</p>
+          </div>
+
+          <div class="card proccard" id="card-weld">
+            <div class="card-head">
+              <h2>焊接 / 鉚接</h2>
+              <label class="switch"><input type="checkbox" data-k="weld.on"><span class="track"></span></label>
+            </div>
+            <div class="card-body grid">
+              <label class="field"><span>焊道總長 (mm)</span><input data-k="weld.weldLen" type="number" step="any"></label>
+              <label class="field"><span>鉚點數</span><input data-k="weld.rivets" type="number" step="any"></label>
+              <label class="field"><span>治具架設 (min, 一次性)</span><input data-k="weld.fixtureMin" type="number" step="any"></label>
+            </div>
+            <p class="hint">焊接速度、焊材單價、鉚點時間與鉚釘單價在「費率與材料」頁調整。</p>
+          </div>
+
+          <div class="card proccard" id="card-surface">
+            <div class="card-head">
+              <h2>表面處理</h2>
+              <label class="switch"><input type="checkbox" data-k="surface.on"><span class="track"></span></label>
+            </div>
+            <div class="card-body grid">
+              <label class="field"><span>工藝</span><select data-k="surface.procId" data-list="surfaceList"></select></label>
+              <label class="field"><span>處理面積 (m²/件)</span><input data-k="surface.area" type="number" step="any"></label>
+            </div>
+            <p class="hint">以批量總面積計價並套用最低收費,再攤回單件。</p>
+          </div>
+
+          <div class="card proccard" id="card-purchase">
+            <div class="card-head">
+              <h2>外購件</h2>
+              <label class="switch"><input type="checkbox" data-k="purchase.on"><span class="track"></span></label>
+            </div>
+            <div class="card-body">
+              <div class="phead"><span>品項</span><span>每件用量</span><span>單價 (元)</span><span>小計</span><span></span></div>
+              <div id="purchaseItems"></div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:2px">
+                <button type="button" class="mini" id="btnAddPurchase">+ 新增品項</button>
+                <button type="button" class="mini" id="btnOpenBom">貼上 BOM 匯入</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card proccard" id="card-assembly">
+            <div class="card-head">
+              <h2>組裝</h2>
+              <label class="switch"><input type="checkbox" data-k="assembly.on"><span class="track"></span></label>
+            </div>
+            <div class="card-body grid">
+              <label class="field"><span>組裝工時 (min/件)</span><input data-k="assembly.minutes" type="number" step="any"></label>
+              <label class="field"><span>試組 / 架設 (min, 一次性)</span><input data-k="assembly.setupMin" type="number" step="any"></label>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h2>備註</h2></div>
+            <div class="card-body">
+              <label class="field"><span>備註 / 交期 / 付款條件(列印於報價單)</span>
+                <textarea data-k="note" rows="3" placeholder="例:含運送;交期 14 工作天;報價有效期 30 天"></textarea>
+              </label>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- 結果面板 -->
+        <aside class="results">
+          <div class="card">
+            <div class="card-head">
+              <h2>估價結果</h2>
+              <span class="tag" id="qtyTag">0 件</span>
+            </div>
+            <div class="unit-price">
+              <span class="muted" id="rUnitLabel">含稅單價</span>
+              <div class="big" id="rUnit">0</div>
+              <div class="sub" id="rUnitPre">未稅 0</div>
+            </div>
+            <div class="applied-note" id="rApplied" hidden></div>
+            <div class="totals">
+              <div class="row"><span>含稅總價</span><b id="rTotal">0</b></div>
+              <div class="row"><span>未稅總價</span><b id="rTotalPre">0</b></div>
+              <div class="row"><span id="rDirectLabel">直接成本 (批量)</span><b id="rDirect">0</b></div>
+              <div class="row"><span>利潤率 (占未稅)</span><b id="rMargin">0%</b></div>
+            </div>
+            <div class="breakdown" id="rBatchSummary" hidden></div>
+            <div class="breakdown" id="rTiers"></div>
+            <div class="breakdown" id="rBreakdown"></div>
+            <div class="actions" style="padding:0 18px">
+              <button id="btnSave" class="btn primary" type="button">儲存報價</button>
+              <button id="btnPrint" class="btn" type="button">列印報價單</button>
+              <button id="btnCopy" class="btn" type="button">複製摘要</button>
+              <button id="btnExample" class="btn ghost" type="button">載入範例</button>
+              <button id="btnClear" class="btn ghost" type="button">清空</button>
+            </div>
+            <details class="details-formula" id="rFormula">
+              <summary>計算明細</summary>
+              <div id="rFormulaBody"></div>
+            </details>
+            <p class="hint">資料自動儲存在本機瀏覽器;清除瀏覽器資料會一併清除。</p>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ================= 費率與材料 ================= -->
+    <section id="tab-settings" hidden>
+      <div class="stack">
+        <div class="card">
+          <div class="card-head"><h2>公司資訊 / 報價條款</h2></div>
+          <div class="card-body grid">
+            <label class="field wide"><span>公司名稱(列印報價單表頭用)</span>
+              <input id="companyInput" type="text" data-s="company" placeholder="例:XX精密工業股份有限公司">
+            </label>
+            <label class="field"><span>報價有效天數</span><input data-s="validDays" type="number" min="1" step="1" placeholder="30"></label>
+            <label class="field wide"><span>報價條款(列印於報價單下方)</span>
+              <textarea data-s="terms" rows="3" placeholder="例:1. 本報價未含運費。&#10;2. 交期自確認訂單起算。"></textarea>
+            </label>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2>費率設定</h2><span class="tag">即時生效</span></div>
+          <div class="card-body"><div id="ratesGrid"></div></div>
+          <p class="hint">預設值僅為起點,請以貴司實際工時與設備成本校正。單位費率 × 時間或數量即為該工序成本。</p>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2>材料庫</h2><button class="mini" id="btnAddMat" type="button">+ 新增材料</button></div>
+          <div class="card-body">
+            <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>名稱</th><th>類型</th><th>密度 g/cm³</th><th>單價 元/kg</th><th>利用率 %</th><th></th></tr></thead>
+              <tbody id="materialsBody"></tbody>
+            </table>
+            </div>
+          </div>
+          <p class="hint">利用率 = 排版 / 毛料利用率。材料費 = 淨體積 × 密度 × 單價 ÷ 利用率。</p>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2>表面處理</h2><button class="mini" id="btnAddSurf" type="button">+ 新增工藝</button></div>
+          <div class="card-body">
+            <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>工藝名稱</th><th>單價 元/m²</th><th>最低收費 元</th><th></th></tr></thead>
+              <tbody id="surfaceBody"></tbody>
+            </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2>資料備份 / 還原</h2><span class="tag">JSON</span></div>
+          <div class="card-body">
+            <div class="inline" style="flex-wrap:wrap;gap:8px">
+              <button class="btn" id="btnExportAll" type="button">匯出全部資料</button>
+              <button class="btn" id="btnImportAll" type="button">匯入資料…</button>
+              <input type="file" id="importFile" accept=".json,application/json" style="display:none">
+              <button class="mini" id="btnSnapNow" type="button">立即快照</button>
+              <button class="mini" id="btnRestoreSnap" type="button">還原最近快照</button>
+            </div>
+            <p class="hint" id="snapInfo" style="margin:10px 0 0">自動快照每小時最多一份、保留最近 6 份。</p>
+            <p class="hint" style="margin:4px 0 0">匯出檔含費率、材料、報價紀錄與當前報價。匯入會覆蓋目前全部資料(會先自動快照目前狀態)。</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2>計算邏輯</h2></div>
+          <div class="card-body">
+            <p class="hint" style="margin:4px 0">材料費 = 體積 × 密度 × 單價 ÷ 利用率</p>
+            <p class="hint" style="margin:4px 0">板金 = 材料 + 切割(線長/孔數)+ 折彎(刀數 × min/刀 × 費率)+ 調機(一次性)</p>
+            <p class="hint" style="margin:4px 0">CNC = 毛坯 +（移除體積 ÷ 移除率 + 精修 + 裝夾 + 換刀）× 機時費率 + 程式(一次性)</p>
+            <p class="hint" style="margin:4px 0">焊接 = 線長 ÷ 速度 × 費率 + 焊材;鉚接 = 點數 ×（時間 × 費率 + 鉚釘單價）</p>
+            <p class="hint" style="margin:4px 0">表面處理 = 面積 × 單價,套用最低收費;組裝 = 工時 × 人工費率</p>
+            <p class="hint" style="margin:4px 0">管理費、利潤、稅依序疊加;設定費、裝夾費等一次性成本依報價數量攤提。</p>
+            <p class="hint" style="margin:4px 0">模具 / 治具 / 程式 / 樣品費可選擇攤入單價(計入管理費與利潤)或單獨列示(另計);階梯價以同一成本模型對各數量重算,攤提自然反映。</p>
+            <p class="hint" style="margin:4px 0">製程工時係數只乘在時間型成本(切割、折彎、CNC、焊接鉚接、組裝),不含材料、表面處理與外購件;可由「報價紀錄 → 成交價校正」自動建議。</p>
+          </div>
+        </div>
+
+        <div>
+          <button class="btn ghost danger" id="btnResetSettings" type="button">恢復預設值</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 報價紀錄 ================= -->
+    <section id="tab-history" hidden>
+      <div class="card">
+        <div class="card-head">
+          <h2>成交概況</h2>
+          <span class="tag" id="statsTag"></span>
+        </div>
+        <div class="card-body">
+          <div id="histStats"><p class="hint" style="margin:0">尚無資料。</p></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <h2>報價紀錄</h2>
+          <button class="mini" id="btnExportCsv" type="button">匯出 CSV</button>
+        </div>
+        <div class="card-body">
+          <div id="historyEmpty" class="empty">尚無紀錄。完成試算後,按右上「儲存報價」即會出現在這裡。</div>
+          <table class="table" id="historyTable" hidden>
+            <thead>
+              <tr><th>時間</th><th>客戶</th><th>品名 / 圖號</th><th style="text-align:right">數量</th><th style="text-align:right">預估單價(未稅)</th><th>實際成交單價(未稅)</th><th>差異</th><th>狀態</th><th></th></tr>
+            </thead>
+            <tbody id="historyBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <h2>成交價校正</h2>
+          <span class="tag" id="calibTag"></span>
+        </div>
+        <div class="card-body">
+          <div id="calibSummary"><p class="hint" style="margin:0">尚無資料。</p></div>
+          <p class="hint">校正會以目前費率重算歷史報價,並假設成交價與估算的差異主要來自工時;材料與外購價的波動不納入。套用後只影響時間型成本(切割、折彎、CNC、焊接鉚接、組裝)。</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">機加工估價工作台 v2.7 · 單機執行、資料存於本機瀏覽器 · 預設費率與材料單價為參考起點,正式報價請依實際行情校正</footer>
+
+  <div class="modal-mask" id="bomModal" hidden>
+    <div class="modal">
+      <div class="modal-head">
+        <h2>貼上 BOM 匯入外購件</h2>
+        <button type="button" class="mini" id="btnBomClose">關閉</button>
+      </div>
+      <div class="modal-body">
+        <p class="hint" style="margin:0 0 8px">直接從 Excel 複製表格貼上。每列:品名(含規格)、數量、單價,欄位順序不拘(自動判斷數值欄);表頭列會自動略過。</p>
+        <textarea id="bomText" rows="9" placeholder="品名&#9;數量&#9;單價&#10;螺絲 M3×8&#9;8&#9;1.2&#10;軸承 608ZZ&#9;2&#9;35&#10;感測器支架&#9;1&#9;85"></textarea>
+        <div class="bom-opts">
+          <label><input type="radio" name="bomMode" value="append" checked> 加入現有清單</label>
+          <label><input type="radio" name="bomMode" value="replace"> 取代現有清單</label>
+          <span style="flex:1"></span>
+          <button type="button" class="btn" id="btnBomParse">解析</button>
+        </div>
+        <div id="bomPreview"></div>
+        <div class="modal-actions">
+          <button type="button" class="btn primary" id="btnBomConfirm" disabled>確認加入</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<section id="print-area"></section>
+
+<script>
+/* 舊瀏覽器守門員(ES5):主程式使用 ES2018 語法;引擎過舊時顯示提示,避免空白頁 */
+(function () {
+  var ok = true;
+  try { new Function('return (a) => `${a}`;'); } catch (e) { ok = false; }
+  try { new Function('var o = {}; return { ...o };'); } catch (e) { ok = false; }
+  try { new Function('return async function () {};'); } catch (e) { ok = false; }
+  if (!window.TextDecoder || !window.FileReader || !window.Blob || !window.URL) ok = false;
+  if (!ok) { var el = document.getElementById('legacyWarn'); if (el) el.style.display = 'block'; }
+})();
+</script>
+
+<script>
+'use strict';
+/* ================= helpers ================= */
+const $  = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nn = (a, b) => (a == null ? b : a); // 相容:取代 ?? 運算符(ES2020),降低瀏覽器門檻
+const allMatches = (s, re) => { const r = new RegExp(re.source, re.flags.indexOf('g') >= 0 ? re.flags : re.flags + 'g'); const out = []; let m; while ((m = r.exec(s))) { out.push(m); if (m[0] === '') r.lastIndex += 1; } return out; }; // 相容:取代 String.prototype.matchAll(ES2020)
+const num = (v, d = 0) => { const n = Number(v); return Number.isFinite(n) ? n : d; };
+const fmt = n => new Intl.NumberFormat('zh-TW', { maximumFractionDigits: 0 }).format(Math.round(num(n)));
+const fmt1 = n => new Intl.NumberFormat('zh-TW', { maximumFractionDigits: 1 }).format(num(n));
+const deep = o => JSON.parse(JSON.stringify(o));
+const get = (o, p) => p.split('.').reduce((a, k) => (a == null ? a : a[k]), o);
+const set = (o, p, v) => {
+  const ks = p.split('.'); const last = ks.pop();
+  let t = o;
+  for (const k of ks) { if (t[k] == null || typeof t[k] !== 'object') t[k] = {}; t = t[k]; }
+  t[last] = v;
+};
+const todayStr = () => { const d = new Date(); return `${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}`; };
+const fmtDateTime = iso => {
+  const d = new Date(iso); if (isNaN(d)) return '—';
+  const p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}/${p(d.getMonth()+1)}/${p(d.getDate())}<br>${p(d.getHours())}:${p(d.getMinutes())}`;
+};
+
+/* ================= defaults ================= */
+const DEFAULT_SETTINGS = {
+  company: '',
+  validDays: 30,
+  autoApplyDraw: true,
+  terms: '1. 本報價未含運費與安裝。\n2. 交期自確認訂單起算。\n3. 模具 / 治具 / 程式費依報價單標示另計或已攤入。',
+  rates: {
+    laserPerM: 30, nctPerM: 18, nctPerHole: 1.2,
+    bendPerMin: 14, bendMinPerBend: 0.3, sheetSetupPerMin: 12,
+    millPerMin: 28, lathePerMin: 24, millMrr: 12, latheMrr: 18,
+    weldPerMin: 15, weldSpeed: 350, weldFillerPerM: 12,
+    rivetPerMin: 12, rivetMinPerPoint: 0.2, rivetPcsPrice: 1.5,
+    assemblyPerMin: 7,
+    timeFactor: 1,
+    overheadPct: 12, profitPct: 18, taxPct: 5
+  },
+  materials: [
+    { id:'spcc',   name:'SPCC 冷軋鋼板',  type:'sheet', density:7.85, pricePerKg:32,  util:80 },
+    { id:'secc',   name:'SECC 電鍍鋅板',  type:'sheet', density:7.85, pricePerKg:36,  util:80 },
+    { id:'sus304', name:'SUS304 不鏽鋼板', type:'sheet', density:7.93, pricePerKg:120, util:78 },
+    { id:'al5052', name:'AL5052 鋁板',    type:'sheet', density:2.68, pricePerKg:115, util:80 },
+    { id:'spcc_b', name:'SPCC 鋼塊',      type:'block', density:7.85, pricePerKg:38,  util:100 },
+    { id:'s45c',   name:'S45C 中碳鋼塊',  type:'block', density:7.85, pricePerKg:45,  util:100 },
+    { id:'al6061', name:'AL6061 鋁塊',    type:'block', density:2.70, pricePerKg:140, util:100 },
+    { id:'sus_b',  name:'SUS304 鋼塊',    type:'block', density:7.93, pricePerKg:150, util:100 },
+    { id:'peek',   name:'PEEK 聚醚醚酮',  type:'block', density:1.30, pricePerKg:3200, util:100 }
+  ],
+  surface: [
+    { id:'powder',  name:'粉體噴塗', pricePerM2:450, minCharge:300 },
+    { id:'paint',   name:'液體烤漆', pricePerM2:400, minCharge:300 },
+    { id:'anodize', name:'陽極氧化', pricePerM2:380, minCharge:250 },
+    { id:'zinc',    name:'電鍍鋅',   pricePerM2:320, minCharge:250 }
+  ]
+};
+
+function defaultQuote() {
+  return {
+    customer:'', quoteNo:'', partName:'', partNo:'', qty:10, note:'',
+    tierStr:'1,10,50,100,500',
+    inspect:[],
+    otf:{ die:0, jig:0, prog:0, sample:0, mode:'amortize' },
+    sheet:{ on:true, matId:'spcc', t:1.5, L:400, W:300, method:'laser', cutLen:1400, holes:0, bends:6, setupMin:10 },
+    cnc:{ on:false, matId:'al6061', machine:'mill', tol:'normal', L:150, W:100, H:40, removeVol:180, mrr:'', finishMin:15, setups:2, setupMin:6, tools:4, toolMin:0.6, progMin:45 },
+    weld:{ on:false, weldLen:800, rivets:0, fixtureMin:30 },
+    surface:{ on:false, procId:'powder', area:0.3 },
+    purchase:{ on:false, items:[{ name:'', qty:1, price:0 }] },
+    assembly:{ on:false, minutes:20, setupMin:10 }
+  };
+}
+
+/* 空白報價(一鍵清空後):欄位全空、製程全關,估價結果顯示空白狀態 */
+function emptyQuote() {
+  return {
+    customer:'', quoteNo:'', partName:'', partNo:'', qty:'', note:'',
+    tierStr:'',
+    inspect:[],
+    otf:{ die:'', jig:'', prog:'', sample:'', mode:'amortize' },
+    sheet:{ on:false, matId:'spcc', t:'', L:'', W:'', method:'laser', cutLen:'', holes:'', bends:'', setupMin:'' },
+    cnc:{ on:false, matId:'al6061', machine:'mill', tol:'normal', L:'', W:'', H:'', removeVol:'', mrr:'', finishMin:'', setups:'', setupMin:'', tools:'', toolMin:'', progMin:'' },
+    weld:{ on:false, weldLen:'', rivets:'', fixtureMin:'' },
+    surface:{ on:false, procId:'powder', area:'' },
+    purchase:{ on:false, items:[{ name:'', qty:'', price:'' }] },
+    assembly:{ on:false, minutes:'', setupMin:'' }
+  };
+}
+
+/* ================= storage ================= */
+const LS = { settings:'mq_settings_v1', quote:'mq_quote_v1', history:'mq_history_v1', backup:'mq_backup_v1', snapTs:'mq_snap_ts_v1' };
+function loadLS(key, fallback) { try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch (e) { return fallback; } }
+function saveLS(key, val) {
+  try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+  if (key !== LS.backup && key !== LS.snapTs) autoSnapshot();
+}
+
+let settings = loadLS(LS.settings, null);
+if (!settings || typeof settings !== 'object') settings = deep(DEFAULT_SETTINGS);
+settings.rates = Object.assign(deep(DEFAULT_SETTINGS.rates), settings.rates || {});
+if (!Array.isArray(settings.materials) || !settings.materials.length) settings.materials = deep(DEFAULT_SETTINGS.materials);
+else DEFAULT_SETTINGS.materials.forEach(dm => { if (!settings.materials.some(m => m.id === dm.id)) settings.materials.push(deep(dm)); });
+if (!Array.isArray(settings.surface) || !settings.surface.length) settings.surface = deep(DEFAULT_SETTINGS.surface);
+if (typeof settings.company !== 'string') settings.company = '';
+if (!(num(settings.validDays, 0) > 0)) settings.validDays = DEFAULT_SETTINGS.validDays;
+if (typeof settings.autoApplyDraw !== 'boolean') settings.autoApplyDraw = true;
+if (typeof settings.terms !== 'string') settings.terms = DEFAULT_SETTINGS.terms;
+
+function mergeQuote(q) {
+  q = q || {};
+  const d = defaultQuote();
+  const out = {
+    customer: nn(q.customer, d.customer),
+    quoteNo: nn(q.quoteNo, d.quoteNo),
+    partName: nn(q.partName, d.partName),
+    partNo: nn(q.partNo, d.partNo),
+    qty: nn(q.qty, d.qty),
+    note: nn(q.note, d.note),
+    tierStr: nn(q.tierStr, d.tierStr),
+    inspect: Array.isArray(q.inspect) ? q.inspect.slice(0, 12) : [],
+    otf: Object.assign(d.otf, q.otf || {}),
+    sheet: Object.assign(d.sheet, q.sheet || {}),
+    cnc: Object.assign(d.cnc, q.cnc || {}),
+    weld: Object.assign(d.weld, q.weld || {}),
+    surface: Object.assign(d.surface, q.surface || {}),
+    purchase: Object.assign(d.purchase, q.purchase || {}),
+    assembly: Object.assign(d.assembly, q.assembly || {})
+  };
+  if (!Array.isArray(out.purchase.items) || !out.purchase.items.length) out.purchase.items = [{ name:'', qty:1, price:0 }];
+  return out;
+}
+
+let quote = mergeQuote(loadLS(LS.quote, null));
+let history = loadLS(LS.history, []);
+if (!Array.isArray(history)) history = [];
+let lastCalc = null;
+let batchRows = null;        // 多圖紙批次報價結果(逐頁)
+let batchActivePage = null;  // 目前載入主報價的頁碼
+let drawPending = false;     // 圖紙已匯入但尚未套用至主報價
+
+/* ================= compute ================= */
+function compute(srcQuote, tfOverride, qtyOverride) {
+  const q0 = srcQuote || quote;
+  const R = settings.rates;
+  const TF = Math.max(0.1, tfOverride != null ? num(tfOverride, 1) : (num(R.timeFactor, 1) || 1));
+  const qty = Math.max(1, Math.floor(num(qtyOverride != null ? qtyOverride : q0.qty, 1)) || 1);
+  const out = { qty, lines: [], warn: [], alerts: [], formulas: [], route: [], tf: TF };
+  let varPer = 0, fixedBatch = 0;
+  let tMinPer = 0, tMinFix = 0; // 時間型工時累計:每件 / 批量(分)
+
+  const addVar = (cat, label, per, time) => {
+    per = Math.max(0, num(per));
+    if (time) per *= TF;
+    out.lines.push({ cat, label, per, batch: per * qty, fixed: false, time: !!time });
+    varPer += per;
+  };
+  const addFix = (cat, label, batchCost, time) => {
+    batchCost = Math.max(0, num(batchCost));
+    if (time) batchCost *= TF;
+    out.lines.push({ cat, label, per: batchCost / qty, batch: batchCost, fixed: true, time: !!time });
+    fixedBatch += batchCost;
+  };
+  // 工藝流程卡(展示用):每道工序的分鐘數;once=一次性(批量分鐘)
+  const addStep = (label, min, once) => {
+    out.route.push({ label, min: Math.max(0, num(min)) * TF, once: !!once });
+  };
+
+  if (TF !== 1) out.formulas.push('製程工時係數 ×' + TF.toFixed(2) + ' 已套用於時間型成本(切割、折彎、CNC、焊接鉚接、組裝)。');
+
+  /* ---- 板金 ---- */
+  if (q0.sheet.on) {
+    const sh = q0.sheet;
+    const m = settings.materials.find(x => x.id === sh.matId) || settings.materials[0] || { name:'-', density:7.85, pricePerKg:32, util:80 };
+    const L = num(sh.L), W = num(sh.W), t = num(sh.t);
+    const mass = L * W * t / 1e6 * num(m.density);
+    const utilFrac = Math.max(0.1, num(m.util, 100) / 100);
+    const mat = mass * num(m.pricePerKg) / utilFrac;
+    addVar('材料', `板金材料 (${m.name})`, mat);
+    addStep(`備料 (${m.name})`, 0, false);
+    out.formulas.push(`板金材料: ${fmt1(L)}×${fmt1(W)}×${fmt1(t)} mm × ${num(m.density)} g/cm³ = ${mass.toFixed(2)} kg × ${num(m.pricePerKg)} 元/kg ÷ 利用率 ${num(m.util,100)}% ⇒ ${fmt(mat)} 元/件`);
+
+    const method = sh.method;
+    if (method !== 'none') {
+      const cutLenM = num(sh.cutLen) / 1000;
+      const rate = method === 'laser' ? R.laserPerM : R.nctPerM;
+      let cut = cutLenM * rate;
+      let desc = `${fmt1(num(sh.cutLen))} mm × ${rate} 元/m`;
+      if (method === 'nct') {
+        cut += num(sh.holes) * R.nctPerHole;
+        desc += ` + ${num(sh.holes)} 孔 × ${R.nctPerHole} 元/孔`;
+      }
+      addVar('板金', method === 'laser' ? '雷射切割' : 'NCT 切割 / 沖孔', cut, true);
+      addStep(method === 'laser' ? '雷射切割' : 'NCT 切割 / 沖孔', 0, false); // 按量計價,不計入分鐘
+      out.formulas.push(`切割: ${desc} ⇒ ${fmt(cut)} 元/件`);
+      if (num(sh.cutLen) === 0) out.warn.push('板金已啟用但切割線長為 0,切割費不會計入。');
+    }
+    if (num(sh.bends) > 0) {
+      const bend = num(sh.bends) * num(R.bendMinPerBend) * num(R.bendPerMin);
+      addVar('板金', '折彎', bend, true);
+      tMinPer += num(sh.bends) * num(R.bendMinPerBend);
+      addStep(`折彎 ${num(sh.bends)} 刀`, num(sh.bends) * num(R.bendMinPerBend), false);
+      out.formulas.push(`折彎: ${num(sh.bends)} 刀 × ${num(R.bendMinPerBend)} min/刀 × ${num(R.bendPerMin)} 元/min ⇒ ${fmt(bend)} 元/件`);
+    }
+    if (num(sh.setupMin) > 0) {
+      addFix('板金', '調機 / 換模', num(sh.setupMin) * num(R.sheetSetupPerMin), true);
+      tMinFix += num(sh.setupMin);
+      addStep('板金調機 / 換模', num(sh.setupMin), true);
+    }
+  }
+
+  /* ---- CNC ---- */
+  if (q0.cnc.on) {
+    const c = q0.cnc;
+    const m = settings.materials.find(x => x.id === c.matId) || { name:'-', density:7.85, pricePerKg:38, util:100 };
+    const L = num(c.L), W = num(c.W), H = num(c.H);
+    const mass = L * W * H / 1e6 * num(m.density);
+    const utilFrac = Math.max(0.1, num(m.util, 100) / 100);
+    const stock = mass * num(m.pricePerKg) / utilFrac;
+    addVar('材料', `CNC 毛坯 (${m.name})`, stock);
+    addStep(`備料 (${m.name})`, 0, false);
+    out.formulas.push(`CNC 毛坯: ${fmt1(L)}×${fmt1(W)}×${fmt1(H)} mm × ${num(m.density)} g/cm³ = ${mass.toFixed(2)} kg × ${num(m.pricePerKg)} 元/kg ⇒ ${fmt(stock)} 元/件`);
+
+    const isMill = c.machine !== 'lathe';
+    const rate = isMill ? num(R.millPerMin) : num(R.lathePerMin);
+    const mrr = num(c.mrr) > 0 ? num(c.mrr) : (isMill ? num(R.millMrr) : num(R.latheMrr));
+    const roughMin = mrr > 0 ? num(c.removeVol) / mrr : 0;
+    const TOL = { normal: 1, precision: 1.4, high: 1.9 };
+    const tolF = TOL[c.tol] || 1;
+    const machMin = (roughMin + Math.max(0, num(c.finishMin)) + num(c.setups) * num(c.setupMin) + num(c.tools) * num(c.toolMin)) * tolF;
+    const mach = machMin * rate;
+    addVar('CNC', `CNC ${isMill ? '銑削' : '車削'}工時`, mach, true);
+    tMinPer += machMin;
+    if (roughMin > 0) addStep(`CNC ${isMill ? '粗銑' : '粗車'}`, roughMin * tolF, false);
+    if (num(c.finishMin) > 0) addStep('CNC 精修', num(c.finishMin) * tolF, false);
+    if (num(c.setups) > 0) addStep(`CNC 裝夾 ${num(c.setups)} 次`, num(c.setups) * num(c.setupMin) * tolF, false);
+    if (num(c.tools) > 0) addStep(`CNC 換刀 ${num(c.tools)} 把`, num(c.tools) * num(c.toolMin) * tolF, false);
+    out.formulas.push(`CNC: 粗加工 ${num(c.removeVol)} cm³ ÷ ${mrr} cm³/min = ${roughMin.toFixed(1)} min;精修 ${num(c.finishMin)}、裝夾 ${num(c.setups)}×${num(c.setupMin)}、換刀 ${num(c.tools)}×${num(c.toolMin)}${tolF !== 1 ? `;公差係數 ×${tolF}` : ''} ⇒ ${machMin.toFixed(1)} min × ${rate} 元/min = ${fmt(mach)} 元/件`);
+    if (num(c.progMin) > 0) {
+      addFix('CNC', '程式準備', num(c.progMin) * rate, true);
+      tMinFix += num(c.progMin);
+      addStep('CNC 程式準備', num(c.progMin), true);
+    }
+    if (num(c.removeVol) === 0 && num(c.finishMin) === 0) out.warn.push('CNC 已啟用但移除體積與精修時間皆為 0。');
+  }
+
+  /* ---- 焊接 / 鉚接 ---- */
+  if (q0.weld.on) {
+    const w = q0.weld;
+    if (num(w.weldLen) > 0) {
+      const minW = num(w.weldLen) / Math.max(1, num(R.weldSpeed));
+      const filler = num(w.weldLen) / 1000 * num(R.weldFillerPerM);
+      const cost = minW * num(R.weldPerMin) + filler;
+      addVar('焊接鉚接', '焊接', cost, true);
+      tMinPer += minW;
+      addStep('焊接', minW, false);
+      out.formulas.push(`焊接: ${fmt1(num(w.weldLen))} mm ÷ ${num(R.weldSpeed)} mm/min = ${minW.toFixed(1)} min × ${num(R.weldPerMin)} 元/min + 焊材 ${fmt(filler)} ⇒ ${fmt(cost)} 元/件`);
+    }
+    if (num(w.rivets) > 0) {
+      const per = num(R.rivetMinPerPoint) * num(R.rivetPerMin) + num(R.rivetPcsPrice);
+      const cost = num(w.rivets) * per;
+      addVar('焊接鉚接', '鉚接', cost, true);
+      tMinPer += num(w.rivets) * num(R.rivetMinPerPoint);
+      addStep(`鉚接 ${num(w.rivets)} 點`, num(w.rivets) * num(R.rivetMinPerPoint), false);
+      out.formulas.push(`鉚接: ${num(w.rivets)} 點 × (${num(R.rivetMinPerPoint)} min × ${num(R.rivetPerMin)} 元/min + 鉚釘 ${num(R.rivetPcsPrice)} 元) ⇒ ${fmt(cost)} 元/件`);
+    }
+    if (num(w.fixtureMin) > 0) {
+      addFix('焊接鉚接', '治具架設', num(w.fixtureMin) * num(R.weldPerMin), true);
+      tMinFix += num(w.fixtureMin);
+      addStep('焊接治具架設', num(w.fixtureMin), true);
+    }
+  }
+
+  /* ---- 表面處理 ---- */
+  if (q0.surface.on) {
+    const p = settings.surface.find(x => x.id === q0.surface.procId) || settings.surface[0];
+    const area = num(q0.surface.area);
+    if (p && area > 0) {
+      const raw = area * qty * num(p.pricePerM2);
+      const batchCost = Math.max(raw, num(p.minCharge));
+      const per = batchCost / qty;
+      out.lines.push({ cat:'表面處理', label: p.name, per, batch: batchCost, fixed: false, time: false });
+      varPer += per;
+      addStep(`表面處理 ${p.name}`, 0, false); // 按面積計價,不計入分鐘
+      out.formulas.push(`表面處理: ${fmt1(area)} m² × ${qty} 件 × ${num(p.pricePerM2)} 元/m² = ${fmt(raw)};最低收費 ${num(p.minCharge)} ⇒ 取 ${fmt(batchCost)} 元(批量)`);
+    }
+  }
+
+  /* ---- 外購件 ---- */
+  if (q0.purchase.on) {
+    (q0.purchase.items || []).forEach(it => {
+      const c = num(it.qty) * num(it.price);
+      if (c > 0) {
+        addVar('外購件', `外購:${it.name || '品項'}`, c);
+      }
+    });
+  }
+
+  /* ---- 組裝 ---- */
+  if (q0.assembly.on) {
+    const cost = num(q0.assembly.minutes) * num(R.assemblyPerMin);
+    if (cost > 0) { addVar('組裝', '組裝工時', cost, true); tMinPer += num(q0.assembly.minutes); addStep('組裝', num(q0.assembly.minutes), false); }
+    if (num(q0.assembly.setupMin) > 0) {
+      addFix('組裝', '試組 / 架設', num(q0.assembly.setupMin) * num(R.assemblyPerMin), true);
+      tMinFix += num(q0.assembly.setupMin);
+      addStep('試組 / 架設', num(q0.assembly.setupMin), true);
+    }
+  }
+
+  /* ---- 一次性費用(模具/治具/程式/樣品) ---- */
+  const otf = q0.otf || {};
+  const otfTotal = num(otf.die) + num(otf.jig) + num(otf.prog) + num(otf.sample);
+  const otfMode = otf.mode === 'separate' ? 'separate' : 'amortize';
+  if (otfTotal > 0 && otfMode === 'amortize') {
+    addFix('一次性費用', '模具 / 治具 / 程式 / 樣品(攤提)', otfTotal, false);
+  }
+  out.otfTotal = otfTotal;
+  out.otfMode = otfMode;
+
+  /* ---- 匯總 ---- */
+  const directBatch = varPer * qty + fixedBatch;
+  const directPer = directBatch / qty;
+  const overhead = directBatch * num(R.overheadPct) / 100;
+  const costTotal = directBatch + overhead;
+  const profit = costTotal * num(R.profitPct) / 100;
+  const preTax = costTotal + profit;
+  const tax = preTax * num(R.taxPct) / 100;
+  const withTax = preTax + tax;
+
+  Object.assign(out, {
+    varPer, fixedBatch, directBatch, directPer,
+    overhead, costTotal, profit, preTax, tax, withTax,
+    unitPre: preTax / qty, unitWith: withTax / qty, unitCost: costTotal / qty,
+    marginPct: preTax > 0 ? (profit / preTax) * 100 : 0,
+    timeMin: (tMinPer + tMinFix / qty) * TF
+  });
+  // 材料損耗:依所選材料利用率換算(板金/塊材)
+  let wastePct = null;
+  if (q0.sheet.on) {
+    const m = settings.materials.find(x => x.id === q0.sheet.matId) || settings.materials[0];
+    if (m) wastePct = Math.max(0, Math.round((100 - num(m.util, 100)) * 10) / 10);
+  }
+  if (q0.cnc.on) {
+    const m = settings.materials.find(x => x.id === q0.cnc.matId);
+    if (m) wastePct = Math.max(0, Math.round((100 - num(m.util, 100)) * 10) / 10);
+  }
+  out.wastePct = wastePct;
+
+  if (!q0.sheet.on && !q0.cnc.on && !q0.weld.on && !q0.surface.on && !q0.purchase.on && !q0.assembly.on) {
+    out.warn.push('尚未啟用任何製程,請開啟左側製程卡片。');
+  }
+  if (qtyOverride == null && String(q0.qty) !== String(qty)) out.warn.push(`數量已自動校正為 ${qty} 件(至少 1 件)。`);
+
+  /* ---- 防呆警示 ---- */
+  const matPer = out.lines.filter(l => l.cat === '材料').reduce((s, l) => s + l.per, 0);
+  if (matPer > 0 && out.unitPre > 0 && out.unitPre < matPer) {
+    out.alerts.push({ level:'bad', text:`未稅單價 ${fmt(out.unitPre)} 低於材料成本 ${fmt(matPer)},請檢查參數或費率。` });
+  }
+  if (out.preTax > 0 && out.marginPct < 5) {
+    out.alerts.push({ level:'warn', text:`毛利率僅 ${out.marginPct.toFixed(1)}%(占未稅),接近成本;請確認利潤設定或重新核價。` });
+  }
+  if (q0.sheet.on && q0.sheet.method !== 'none' && num(q0.sheet.bends) === 0) {
+    out.alerts.push({ level:'warn', text:'板金未填折彎刀數:圖面若有折彎請補上,以免低估。' });
+  }
+  if (q0.cnc.on && q0.cnc.tol !== 'normal' && num(q0.cnc.finishMin) <= 0) {
+    out.alerts.push({ level:'warn', text:'公差為精密 / 高精密但精修時間為 0:公差係數只放大粗加工與裝夾,建議補精修工時。' });
+  }
+  if (q0.cnc.on && num(q0.cnc.removeVol) > 0 && num(q0.cnc.finishMin) === 0 && num(q0.cnc.setups) === 0 && num(q0.cnc.tools) === 0) {
+    out.alerts.push({ level:'warn', text:'CNC 僅計粗加工(無精修 / 裝夾 / 換刀),請確認是否低估。' });
+  }
+
+  return out;
+}
+
+/* ================= render results ================= */
+const CATS = ['材料','板金','CNC','焊接鉚接','表面處理','外購件','組裝','一次性費用'];
+const CAT_COLORS = ['#006DB6','#2f8fd4','#5aa9e2','#0e766e','#c98a2e','#8a5fb0','#8a8f98','#b3573f'];
+
+function tierList() {
+  const arr = String(quote.tierStr || '').split(/[^\d.]+/).map(s => Math.floor(parseFloat(s))).filter(n => n >= 1);
+  const uniq = Array.from(new Set(arr)).sort((a, b) => a - b).slice(0, 8);
+  return uniq.length ? uniq : [1, 10, 50, 100, 500];
+}
+
+function tierData() {
+  return tierList().map(tq => {
+    const t = compute(quote, null, tq);
+    return { q: tq, unitPre: t.unitPre, unitWith: t.unitWith, totalPre: t.preTax, totalWith: t.withTax };
+  });
+}
+
+function recalc() {
+  const c = compute();
+  lastCalc = c;
+  const q = c.qty;
+
+  // 空白狀態(一鍵清空後):不顯示任何預設數字
+  const blank = !String(nn(quote.qty, '')).trim() &&
+    !['sheet','cnc','weld','surface','purchase','assembly'].some(k => quote[k] && quote[k].on);
+  if (blank) {
+    $('#qtyTag').textContent = '—';
+    $('#rUnitLabel').textContent = '含稅單價';
+    $('#rUnit').textContent = '0';
+    $('#rUnitPre').textContent = '未稅 0';
+    $('#rApplied').hidden = true;
+    $('#rTotal').textContent = '0';
+    $('#rTotalPre').textContent = '0';
+    $('#rDirectLabel').textContent = '直接成本 (批量)';
+    $('#rDirect').textContent = '0';
+    $('#rMargin').textContent = '0.0%';
+    $('#rBreakdown').innerHTML = '<p class="hint" style="margin:6px 0">尚未開始報價:請於左側填寫案件資訊並啟用製程,或使用「一鍵導入圖紙」。輸入後即時顯示估價結果。</p>';
+    $('#rTiers').innerHTML = '';
+    $('#rFormulaBody').innerHTML = '<p class="hint">啟用製程後,這裡會列出每項費用的計算過程。</p>';
+    renderBatchSummary();
+    return;
+  }
+
+  const tiers = tierData();
+  for (let i = 1; i < tiers.length; i++) {
+    if (tiers[i].unitPre > tiers[i - 1].unitPre * 1.02) {
+      c.alerts.push({ level:'warn', text:'階梯單價未隨數量遞減,請確認階梯數量或一次性費用攤提方式。' });
+      break;
+    }
+  }
+
+  // 多圖紙批次:估價結果與成本結構改以「整份報價(所有可計價圖紙)」彙總,主報價單件另標示
+  const agg = batchAggregate();
+  const activeRow = agg ? ((batchRows || []).find(r => r.page === batchActivePage && r.ok) || null) : null;
+  const appliedTag = activeRow ? `目前套用:第 ${activeRow.page} 張` : '';
+  if (agg) {
+    $('#qtyTag').textContent = `${agg.qty} 件 · ${agg.pages}/${agg.totalPages} 張`;
+    $('#rUnitLabel').textContent = '含稅合計(整份報價)';
+    $('#rUnit').textContent = fmt(agg.withTax);
+    $('#rUnitPre').textContent = `未稅合計 ${fmt(agg.preTax)} · ${agg.pages} 張圖紙 / ${agg.qty} 件`;
+    $('#rTotal').textContent = fmt(agg.withTax);
+    $('#rTotalPre').textContent = fmt(agg.preTax);
+    $('#rDirectLabel').textContent = `直接成本(整份 ${agg.pages} 張)`;
+    $('#rDirect').textContent = fmt(agg.direct);
+    $('#rMargin').textContent = `${agg.marginPct.toFixed(1)}%`;
+    $('#rApplied').hidden = false;
+    $('#rApplied').innerHTML = activeRow
+      ? `目前套用:<b>第 ${activeRow.page} 張</b>(單件 含稅 ${fmt(activeRow.calc.unitWith)} / 未稅 ${fmt(activeRow.calc.unitPre)};數量 ${activeRow.qty} 件)。上方金額與「成本結構」為整份 ${agg.pages} 張合計;「工藝流程、數量階梯、檢驗重點」與列印報價單為此張單件。`
+      : '整份報價彙總中;尚未套用任何單張圖紙,請於批次表點「套用」載入單件明細(工藝流程、數量階梯、檢驗重點)。';
+  } else {
+    $('#qtyTag').textContent = `${q} 件`;
+    $('#rUnitLabel').textContent = '含稅單價';
+    $('#rUnit').textContent = fmt(c.unitWith);
+    $('#rUnitPre').textContent = `未稅 ${fmt(c.unitPre)}`;
+    $('#rTotal').textContent = fmt(c.withTax);
+    $('#rTotalPre').textContent = fmt(c.preTax);
+    $('#rDirectLabel').textContent = '直接成本 (批量)';
+    $('#rDirect').textContent = fmt(c.directBatch);
+    $('#rMargin').textContent = `${c.marginPct.toFixed(1)}%`;
+    $('#rApplied').hidden = true;
+  }
+
+  const sums = {};
+  let base;
+  if (agg) { base = agg.direct || 1; Object.assign(sums, agg.cats); }
+  else { c.lines.forEach(l => { sums[l.cat] = (sums[l.cat] || 0) + l.batch; }); base = c.directBatch || 1; }
+  let html = `<h3 class="bd-title">成本結構${agg ? `(整份報價 ${agg.pages} 張 · ${agg.qty} 件,含所有加工件)` : ''}</h3>`;
+  CATS.forEach((cat, i) => {
+    if (!sums[cat]) return;
+    const pct = Math.min(100, sums[cat] / base * 100);
+    html += `<div class="bd-row">
+      <div class="bd-head"><span>${cat}</span><span>${fmt(sums[cat])}</span></div>
+      <div class="bar"><i style="width:${pct.toFixed(1)}%;background:${CAT_COLORS[i]}"></i></div>
+    </div>`;
+  });
+  if (agg) {
+    html += `<div class="muted" style="font-size:12px;margin-top:4px">整份直接成本 ${fmt(agg.direct)} + 管理費 ${fmt(agg.overhead)} + 利潤 ${fmt(agg.profit)} + 稅金 ${fmt(agg.tax)} = <b>含稅合計 ${fmt(agg.withTax)}</b>(與圖紙明細一致)</div>`;
+  }
+
+  if (c.route && c.route.length) {
+    html += `<h3 class="bd-title">工藝流程(${appliedTag ? appliedTag + ' · ' : ''}每件工時)</h3><div class="route-wrap">`;
+    html += c.route.map(st => `<span class="route-chip${st.once ? ' once' : ''}">${esc(st.label)}${st.min > 0 ? ` <b>${fmt1(st.min)} 分${st.once ? '·一次' : ''}</b>` : ''}</span>`).join('<span class="route-arrow">→</span>');
+    html += '</div>';
+    html += `<div class="muted" style="font-size:12px;margin-top:6px">每件加工時間合計 <b>${fmt1(c.timeMin)} 分</b>(含一次性攤提 ÷ ${q} 件${c.tf !== 1 ? ';時間係數 ×' + c.tf.toFixed(2) : ''})</div>`;
+  }
+  if (Array.isArray(quote.inspect) && quote.inspect.length) {
+    html += `<h3 class="bd-title">檢驗重點(圖面標註${appliedTag ? ' · ' + appliedTag : ''})</h3><div class="route-wrap">${quote.inspect.map(t => `<span class="route-chip dim">${esc(t)}</span>`).join('')}</div>`;
+  }
+
+  if (agg) {
+    // 明細整份彙總:同項目跨圖紙加總,與上方含稅合計可對帳
+    html += `<h3 class="bd-title">明細(整份報價 ${agg.pages} 張加總)</h3><table class="bd-table">`;
+    html += '<tr><th>項目</th><th>類別</th><th style="text-align:right">金額</th><th style="text-align:right">佔直接成本</th></tr>';
+    const itemRows = Object.keys(agg.items).map(k => {
+      const ix = k.indexOf('|');
+      const it = agg.items[k];
+      return { cat: k.slice(0, ix), label: k.slice(ix + 1), v: it.v, fixed: it.fixed };
+    }).sort((a, b) => (CATS.indexOf(a.cat) - CATS.indexOf(b.cat)) || (b.v - a.v));
+    itemRows.forEach(it => {
+      const pct = agg.direct > 0 ? it.v / agg.direct * 100 : 0;
+      html += `<tr><td>${esc(it.label)}${it.fixed ? '<span class="mini-tag">一次</span>' : ''}</td><td>${esc(it.cat)}</td><td class="num">${fmt(it.v)}</td><td class="num">${pct.toFixed(1)}%</td></tr>`;
+    });
+    html += `<tr class="sub"><td>直接成本(整份)</td><td></td><td class="num">${fmt(agg.direct)}</td><td class="num">100.0%</td></tr>`;
+    html += `<tr><td>管理費 ${num(settings.rates.overheadPct)}%</td><td></td><td class="num">${fmt(agg.overhead)}</td><td></td></tr>`;
+    html += `<tr><td>利潤 ${num(settings.rates.profitPct)}%</td><td></td><td class="num">${fmt(agg.profit)}</td><td></td></tr>`;
+    html += `<tr><td>未稅合計</td><td></td><td class="num">${fmt(agg.preTax)}</td><td></td></tr>`;
+    html += `<tr><td>稅金 ${num(settings.rates.taxPct)}%</td><td></td><td class="num">${fmt(agg.tax)}</td><td></td></tr>`;
+    html += `<tr class="grand"><td>含稅合計</td><td></td><td class="num">${fmt(agg.withTax)}</td><td></td></tr>`;
+    html += '</table>';
+  } else {
+    html += '<h3 class="bd-title">明細</h3><table class="bd-table">';
+    html += '<tr><th>項目</th><th style="text-align:right">單件</th><th style="text-align:right">批量</th></tr>';
+    c.lines.forEach(l => {
+      if (!(l.batch > 0)) return;
+      html += `<tr><td>${esc(l.label)}${l.fixed ? '<span class="mini-tag">一次</span>' : ''}</td><td class="num">${fmt1(l.per)}</td><td class="num">${fmt(l.batch)}</td></tr>`;
+    });
+    html += `<tr class="sub"><td>直接成本</td><td class="num">${fmt1(c.directPer)}</td><td class="num">${fmt(c.directBatch)}</td></tr>`;
+    html += `<tr><td>管理費 ${num(settings.rates.overheadPct)}%</td><td class="num"></td><td class="num">${fmt(c.overhead)}</td></tr>`;
+    html += `<tr><td>利潤 ${num(settings.rates.profitPct)}%</td><td class="num"></td><td class="num">${fmt(c.profit)}</td></tr>`;
+    html += `<tr><td>未稅</td><td class="num">${fmt(c.unitPre)}</td><td class="num">${fmt(c.preTax)}</td></tr>`;
+    html += `<tr><td>稅金 ${num(settings.rates.taxPct)}%</td><td class="num"></td><td class="num">${fmt(c.tax)}</td></tr>`;
+    html += `<tr class="grand"><td>含稅</td><td class="num">${fmt(c.unitWith)}</td><td class="num">${fmt(c.withTax)}</td></tr>`;
+    html += '</table>';
+  }
+
+  const tierRows = tiers.map(t => `<tr${t.q === c.qty ? ' class="now"' : ''}><td>${fmt(t.q)} 件${t.q === c.qty ? ' <span class="mini-tag">目前</span>' : ''}</td><td class="num">${fmt(t.unitPre)}</td><td class="num">${fmt(t.unitWith)}</td><td class="num">${fmt(t.totalWith)}</td></tr>`).join('');
+  let tiersHtml = `<h3 class="bd-title">數量階梯(${appliedTag ? appliedTag + ' · ' : ''}未稅 / 含稅)</h3><table class="bd-table"><tr><th>數量</th><th style="text-align:right">未稅單價</th><th style="text-align:right">含稅單價</th><th style="text-align:right">含稅總價</th></tr>${tierRows}</table>`;
+  if (c.otfMode === 'separate' && c.otfTotal > 0) {
+    tiersHtml += `<div class="muted" style="margin-top:6px;font-size:12px">一次性費用 NT$ ${fmt(c.otfTotal)} 另計(未稅),未含於上方單價。</div>`;
+  }
+  $('#rTiers').innerHTML = tiersHtml;
+
+  const alertsHtml = (c.alerts || []).map(a => `<div class="warn${a.level === 'bad' ? ' bad' : ''}">${esc(a.text)}</div>`).join('');
+  $('#rBreakdown').innerHTML = alertsHtml + c.warn.map(w => `<div class="warn">${esc(w)}</div>`).join('') + html;
+  renderBatchSummary();
+
+  $('#rFormulaBody').innerHTML = c.formulas.length
+    ? '<ul>' + c.formulas.map(f => `<li>${esc(f)}</li>`).join('') + '</ul>'
+    : '<p class="hint">啟用製程後,這裡會列出每項費用的計算過程。</p>';
+}
+
+/* ================= quote binding ================= */
+function refreshSelects() {
+  $$('select[data-list]').forEach(sel => {
+    const list = sel.dataset.list;
+    let items;
+    if (list === 'sheetMat') items = settings.materials.filter(m => m.type !== 'block');
+    else if (list === 'blockMat') items = settings.materials.filter(m => m.type !== 'sheet');
+    else items = settings.surface;
+    const cur = get(quote, sel.dataset.k);
+    if (!items.length) { sel.innerHTML = '<option value="">(無可用項目)</option>'; return; }
+    sel.innerHTML = items.map(it => `<option value="${esc(it.id)}">${esc(it.name)}</option>`).join('');
+    if (items.some(i => i.id === cur)) sel.value = cur;
+    else { sel.value = items[0].id; set(quote, sel.dataset.k, items[0].id); }
+  });
+}
+
+function syncCardStates() {
+  $$('#tab-quote .proccard').forEach(card => {
+    const t = card.querySelector('input[type="checkbox"][data-k$=".on"]');
+    card.classList.toggle('off', !(t && t.checked));
+  });
+}
+
+function bindQuoteForm() {
+  $$('#tab-quote [data-k]').forEach(el => {
+    const v = get(quote, el.dataset.k);
+    if (el.type === 'checkbox') el.checked = !!v;
+    else el.value = (v == null ? '' : v);
+  });
+  refreshSelects();
+  syncCardStates();
+  renderPurchase();
+}
+
+function renderPurchase() {
+  const wrap = $('#purchaseItems');
+  wrap.innerHTML = (quote.purchase.items || []).map((it, i) => `
+    <div class="prow">
+      <input type="text" data-pi="${i}" data-pf="name" value="${esc(it.name)}" placeholder="品項名稱">
+      <input type="number" data-pi="${i}" data-pf="qty" value="${esc(it.qty)}" min="0" step="any" placeholder="用量">
+      <input type="number" data-pi="${i}" data-pf="price" value="${esc(it.price)}" min="0" step="any" placeholder="單價">
+      <span class="psub" id="psub-${i}">${fmt(num(it.qty) * num(it.price))}</span>
+      <button type="button" class="mini danger" data-del="${i}" title="刪除">×</button>
+    </div>`).join('');
+  updatePurchaseSubtotals();
+}
+
+function updatePurchaseSubtotals() {
+  (quote.purchase.items || []).forEach((it, i) => {
+    const el = document.getElementById('psub-' + i);
+    if (el) el.textContent = fmt(num(it.qty) * num(it.price));
+  });
+}
+
+function recalcAndSave() { recalc(); saveLS(LS.quote, quote); }
+
+/* ================= 備份 / 還原 ================= */
+function readAllData() {
+  // 以目前記憶體中的狀態為準:即使某個區塊尚未寫回 localStorage(例如從未存過設定),快照 / 匯出仍完整。
+  return {
+    settings: deep(settings),
+    quote: deep(quote),
+    history: deep(history)
+  };
+}
+
+function makeSnapshot(label) {
+  try {
+    const data = readAllData();
+    if (Array.isArray(data.history) && data.history.length > 80) data.history = data.history.slice(0, 80); // 控制快照容量
+    const arr = loadLS(LS.backup, []);
+    const list = Array.isArray(arr) ? arr : [];
+    list.unshift({ t: new Date().toISOString(), label: label || '手動', data });
+    let kept = list.slice(0, 6);
+    while (kept.length) {
+      try { localStorage.setItem(LS.backup, JSON.stringify(kept)); break; }
+      catch (e) { kept.pop(); }
+    }
+    localStorage.setItem(LS.snapTs, String(Date.now()));
+    updateSnapInfo();
+  } catch (e) { /* 容量不足時忽略 */ }
+}
+
+function autoSnapshot() {
+  try {
+    const last = num(localStorage.getItem(LS.snapTs), 0);
+    if (Date.now() - last < 3600e3) return;
+    makeSnapshot('自動');
+  } catch (e) {}
+}
+
+function updateSnapInfo() {
+  const el = $('#snapInfo');
+  if (!el) return;
+  const arr = loadLS(LS.backup, []);
+  if (!Array.isArray(arr) || !arr.length) {
+    el.textContent = '尚無快照。自動快照每小時最多一份、保留最近 6 份。';
+    return;
+  }
+  el.textContent = `最近快照:${new Date(arr[0].t).toLocaleString('zh-TW')}(${arr[0].label})·共 ${arr.length} 份;自動快照每小時最多一份、保留最近 6 份。`;
+}
+
+$('#btnExportAll').addEventListener('click', () => {
+  const payload = Object.assign({ app:'機加工估價工作台', ver:'v2.7', exportedAt:new Date().toISOString() }, readAllData());
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type:'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `機加工估價_全部資料_${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  toast('已匯出全部資料');
+});
+
+$('#btnImportAll').addEventListener('click', () => $('#importFile').click());
+$('#importFile').addEventListener('change', e => {
+  const f = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    let obj;
+    try { obj = JSON.parse(String(rd.result || '')); } catch (err) { alert('JSON 格式錯誤,無法匯入。'); return; }
+    if (!obj || typeof obj.settings !== 'object' || typeof obj.quote !== 'object' || !Array.isArray(obj.history)) {
+      alert('備份檔缺少必要欄位(settings / quote / history),無法匯入。');
+      return;
+    }
+    if (!confirm('匯入將覆蓋目前全部資料(費率、材料、歷史與報價),確定繼續?')) return;
+    makeSnapshot('匯入前');
+    localStorage.setItem(LS.settings, JSON.stringify(obj.settings));
+    localStorage.setItem(LS.quote, JSON.stringify(obj.quote));
+    localStorage.setItem(LS.history, JSON.stringify(obj.history));
+    location.reload();
+  };
+  rd.onerror = () => alert('檔案讀取失敗。');
+  rd.readAsText(f, 'utf-8');
+});
+
+$('#btnSnapNow').addEventListener('click', () => { makeSnapshot('手動'); toast('已建立快照'); });
+$('#btnRestoreSnap').addEventListener('click', () => {
+  const arr = loadLS(LS.backup, []);
+  if (!Array.isArray(arr) || !arr.length) { toast('尚無快照可還原'); return; }
+  const s = arr[0];
+  if (!confirm(`還原最近快照 ${new Date(s.t).toLocaleString('zh-TW')}(${s.label})?目前資料將被覆蓋。`)) return;
+  const d = s.data || {};
+  if (d.settings) localStorage.setItem(LS.settings, JSON.stringify(d.settings));
+  if (d.quote) localStorage.setItem(LS.quote, JSON.stringify(d.quote));
+  if (Array.isArray(d.history)) localStorage.setItem(LS.history, JSON.stringify(d.history));
+  location.reload();
+});
+
+$('#tab-quote').addEventListener('input', onQuoteInput);
+$('#tab-quote').addEventListener('change', onQuoteInput);
+
+function onQuoteInput(e) {
+  const t = e.target;
+  if (t.dataset.k) {
+    let v;
+    if (t.type === 'checkbox') v = t.checked;
+    else if (t.type === 'number') v = t.value === '' ? '' : num(t.value);
+    else v = t.value;
+    set(quote, t.dataset.k, v);
+    if (t.dataset.k.endsWith('.on')) syncCardStates();
+    recalcAndSave();
+  } else if (t.dataset.pi != null) {
+    const i = num(t.dataset.pi);
+    const it = quote.purchase.items[i];
+    if (!it) return;
+    const f = t.dataset.pf;
+    if (f === 'qty' || f === 'price') it[f] = t.value === '' ? 0 : num(t.value);
+    else it[f] = t.value;
+    updatePurchaseSubtotals();
+    recalcAndSave();
+  }
+}
+
+$('#purchaseItems').addEventListener('click', e => {
+  const b = e.target.closest('[data-del]');
+  if (!b) return;
+  const i = num(b.dataset.del);
+  quote.purchase.items.splice(i, 1);
+  if (!quote.purchase.items.length) quote.purchase.items.push({ name:'', qty:1, price:0 });
+  renderPurchase();
+  recalcAndSave();
+});
+$('#btnAddPurchase').addEventListener('click', () => {
+  quote.purchase.items.push({ name:'', qty:1, price:0 });
+  renderPurchase();
+  recalcAndSave();
+});
+$('#btnEstCut').addEventListener('click', () => {
+  const L = num(quote.sheet.L), W = num(quote.sheet.W), holes = num(quote.sheet.holes);
+  const est = Math.round(2 * (L + W) + holes * 63);
+  quote.sheet.cutLen = est;
+  const input = document.querySelector('[data-k="sheet.cutLen"]');
+  if (input) input.value = est;
+  recalcAndSave();
+});
+
+/* ================= BOM 匯入 ================= */
+const NUM_RE = /^-?(?:\d+(?:\.\d+)?|\.\d+)$/;
+const BOM_HEADER_RE = /品名|名稱|数量|數量|單價|单价|料號|料号|項次|项次|規格|规格|qty|quantity|price|item|name|remark|備註|备注|序號|序号/i;
+
+function splitBomLine(line) {
+  if (line.includes('\t')) return line.split('\t').map(s => s.trim());
+  if (line.includes(',')) {
+    const out = []; let cur = '', q = false;
+    for (const ch of line) {
+      if (q) { if (ch === '"') q = false; else cur += ch; }
+      else if (ch === '"') q = true;
+      else if (ch === ',') { out.push(cur.trim()); cur = ''; }
+      else cur += ch;
+    }
+    out.push(cur.trim());
+    return out;
+  }
+  return line.split(/\s+/).map(s => s.trim());
+}
+
+function parseBOM(text) {
+  const lines = text.split(/\r\n|\n|\r/).map(s => s.trim()).filter(Boolean);
+  const items = [], unparsed = [];
+  lines.forEach(line => {
+    const fields = splitBomLine(line).filter(f => f !== '');
+    if (!fields.length) return;
+    const nums = fields.filter(f => NUM_RE.test(f.replace(/,/g, '')));
+    if (!nums.length) {
+      if (!BOM_HEADER_RE.test(line)) unparsed.push(line);
+      return; // 表頭或無法解析列
+    }
+    const price = num(nums[nums.length - 1]);
+    const qty = nums.length >= 2 ? Math.max(0, num(nums[nums.length - 2])) : 1;
+    const name = fields.filter(f => !NUM_RE.test(f.replace(/,/g, ''))).join(' ') || '品項';
+    items.push({ name, qty, price });
+  });
+  return { items, unparsed };
+}
+
+let bomParsed = null;
+
+function openBomModal() {
+  $('#bomModal').hidden = false;
+  $('#bomText').focus();
+  $('#bomPreview').innerHTML = '';
+  $('#btnBomConfirm').disabled = true;
+  bomParsed = null;
+}
+
+function closeBomModal() { $('#bomModal').hidden = true; }
+
+$('#btnOpenBom').addEventListener('click', openBomModal);
+$('#btnBomClose').addEventListener('click', closeBomModal);
+$('#bomModal').addEventListener('click', e => { if (e.target === e.currentTarget) closeBomModal(); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !$('#bomModal').hidden) closeBomModal();
+});
+
+$('#btnBomParse').addEventListener('click', () => {
+  const text = $('#bomText').value;
+  const box = $('#bomPreview');
+  if (!text.trim()) { box.innerHTML = '<p class="hint">請先貼上 BOM 內容。</p>'; $('#btnBomConfirm').disabled = true; bomParsed = null; return; }
+  bomParsed = parseBOM(text);
+  const { items, unparsed } = bomParsed;
+  if (!items.length) {
+    box.innerHTML = '<p class="hint" style="color:var(--bad)">沒有解析到任何項目,請確認每列至少有一個數字(單價)。</p>';
+    $('#btnBomConfirm').disabled = true;
+    return;
+  }
+  const sum = items.reduce((a, it) => a + it.qty * it.price, 0);
+  let html = `<table class="table" style="margin-top:10px"><thead><tr><th>品名</th>
+    <th style="text-align:right;width:70px">用量</th><th style="text-align:right;width:90px">單價</th>
+    <th style="text-align:right;width:100px">小計</th></tr></thead><tbody>` +
+    items.map(it => `<tr><td>${esc(it.name)}</td><td class="num">${fmt1(it.qty)}</td>
+      <td class="num">${fmt1(it.price)}</td><td class="num">${fmt(it.qty * it.price)}</td></tr>`).join('') +
+    `</tbody></table>
+    <p class="hint" style="margin:8px 0 0">共 ${items.length} 項,合計 <b>NT$ ${fmt(sum)}</b>${unparsed.length ? `;另有 ${unparsed.length} 列無法解析(已略過):${esc(unparsed.slice(0, 2).join(' / '))}${unparsed.length > 2 ? ' …' : ''}` : ''}</p>`;
+  box.innerHTML = html;
+  $('#btnBomConfirm').disabled = false;
+});
+
+$('#btnBomConfirm').addEventListener('click', () => {
+  if (!bomParsed || !bomParsed.items.length) return;
+  const mode = document.querySelector('input[name="bomMode"]:checked').value;
+  let items;
+  if (mode === 'replace') {
+    items = bomParsed.items.map(x => ({ ...x }));
+  } else {
+    const kept = (quote.purchase.items || []).filter(it => (it.name && String(it.name).trim()) || num(it.price) > 0);
+    items = kept.map(x => ({ name: x.name, qty: x.qty, price: x.price })).concat(bomParsed.items.map(x => ({ ...x })));
+  }
+  if (!items.length) items = [{ name: '', qty: 1, price: 0 }];
+  quote.purchase.items = items;
+  quote.purchase.on = true;
+  const cb = document.querySelector('[data-k="purchase.on"]');
+  if (cb) cb.checked = true;
+  syncCardStates();
+  renderPurchase();
+  recalcAndSave();
+  closeBomModal();
+  toast(`已匯入 ${bomParsed.items.length} 項外購件`);
+});
+
+/* ================= DXF 解析 ================= */
+function parseDXF(text) {
+  if (/AutoCAD Binary DXF/i.test(text.slice(0, 80))) throw new Error('不支援二進位 DXF,請另存為 ASCII DXF');
+  const raw = text.split(/\r\n|\n|\r/);
+  const tok = [];
+  for (let i = 0; i + 1 < raw.length; i += 2) tok.push([raw[i].trim(), raw[i + 1].trim()]);
+
+  let units = 0;
+  for (let i = 0; i < tok.length - 1; i++) {
+    if (tok[i][0] === '9' && tok[i][1] === '$INSUNITS') { units = parseInt(tok[i + 1][1], 10) || 0; break; }
+  }
+  const SCALE = { 1: 25.4, 2: 304.8, 4: 1, 5: 10, 6: 1000 };
+  const scale = nn(SCALE[units], 1);
+
+  let s = -1, e = tok.length;
+  for (let i = 0; i < tok.length; i++) if (tok[i][0] === '2' && tok[i][1] === 'ENTITIES') { s = i; break; }
+  if (s < 0) throw new Error('找不到 ENTITIES 區段,可能不是 DXF 檔');
+  for (let i = s; i < tok.length; i++) if (tok[i][0] === '0' && tok[i][1] === 'ENDSEC') { e = i; break; }
+
+  const ents = [];
+  let cur = null;
+  for (let i = s + 1; i < e; i++) {
+    const c = tok[i][0], v = tok[i][1];
+    if (c === '0') { if (cur) ents.push(cur); cur = { type: v, d: [] }; }
+    else if (cur) cur.d.push([c, v]);
+  }
+  if (cur) ents.push(cur);
+
+  const pts = [];
+  const add = (x, y) => { if (isFinite(x) && isFinite(y)) pts.push([x, y]); };
+  let length = 0, closed = 0, splineCnt = 0, insertCnt = 0;
+  const D2R = Math.PI / 180;
+  const get1 = (d, code) => { const f = d.find(([c]) => c === code); return f ? parseFloat(f[1]) : NaN; };
+
+  function bulgeSeg(p1, p2, b) {
+    const dx = p2.x - p1.x, dy = p2.y - p1.y;
+    const c = Math.hypot(dx, dy);
+    if (!b || c === 0) return c;
+    const th = 4 * Math.atan(b);
+    const r = c / (2 * Math.sin(th / 2));
+    // 弧中點取樣(用於包絡)
+    add((p1.x + p2.x) / 2 + (dy / c) * (c / 2) * b, (p1.y + p2.y) / 2 - (dx / c) * (c / 2) * b);
+    return Math.abs(r * th);
+  }
+  function sampleArc(cx, cy, r, a0deg, sweepDeg, n) {
+    for (let k = 0; k <= n; k++) {
+      const a = (a0deg + sweepDeg * k / n) * D2R;
+      add(cx + r * Math.cos(a), cy + r * Math.sin(a));
+    }
+  }
+  function walkPoly(list, isClosed) {
+    const n = list.length;
+    list.forEach(p => add(p.x, p.y));
+    for (let k = 0; k < (isClosed ? n : n - 1); k++) length += bulgeSeg(list[k], list[(k + 1) % n], list[k].b || 0);
+    if (isClosed) closed++;
+  }
+
+  let i = 0;
+  while (i < ents.length) {
+    const en = ents[i++], t = en.type, d = en.d;
+    if (t === 'LINE') {
+      const x1 = get1(d, '10'), y1 = get1(d, '20'), x2 = get1(d, '11'), y2 = get1(d, '21');
+      if ([x1, y1, x2, y2].every(isFinite)) { length += Math.hypot(x2 - x1, y2 - y1); add(x1, y1); add(x2, y2); }
+    } else if (t === 'CIRCLE') {
+      const cx = get1(d, '10'), cy = get1(d, '20'), r = get1(d, '40');
+      if ([cx, cy, r].every(isFinite) && r > 0) { length += 2 * Math.PI * r; closed++; add(cx - r, cy - r); add(cx + r, cy + r); }
+    } else if (t === 'ARC') {
+      const cx = get1(d, '10'), cy = get1(d, '20'), r = get1(d, '40');
+      const a0 = get1(d, '50'), a1 = get1(d, '51');
+      if ([cx, cy, r, a0, a1].every(isFinite) && r > 0) {
+        let sweep = a1 - a0;
+        while (sweep <= 0) sweep += 360;
+        if (sweep > 360) sweep = 360;
+        if (sweep >= 359.999) closed++;
+        length += r * sweep * D2R;
+        sampleArc(cx, cy, r, a0, sweep, 9);
+      }
+    } else if (t === 'LWPOLYLINE') {
+      const list = [];
+      let flag = 0;
+      for (const [c, v] of d) {
+        if (c === '10') list.push({ x: parseFloat(v), y: 0, b: 0 });
+        else if (c === '20' && list.length) list[list.length - 1].y = parseFloat(v);
+        else if (c === '42' && list.length) list[list.length - 1].b = parseFloat(v) || 0;
+        else if (c === '70') flag = parseInt(v, 10) || 0;
+      }
+      if (list.length >= 2) walkPoly(list, (flag & 1) === 1);
+    } else if (t === 'POLYLINE') {
+      const flag = get1(d, '70') || 0;
+      const list = [];
+      while (i < ents.length && ents[i].type === 'VERTEX') {
+        const vd = ents[i].d;
+        list.push({ x: get1(vd, '10'), y: get1(vd, '20'), b: get1(vd, '42') || 0 });
+        i++;
+      }
+      if (i < ents.length && ents[i].type === 'SEQEND') i++;
+      if (list.length >= 2 && list.every(p => isFinite(p.x) && isFinite(p.y))) walkPoly(list, (flag & 1) === 1);
+    } else if (t === 'SEQEND') {
+      /* 已由 POLYLINE 吸收 */
+    } else if (t === 'SPLINE') {
+      const fx = [], fy = [];
+      const hasFit = d.some(([c]) => c === '11');
+      for (const [c, v] of d) { if (c === (hasFit ? '11' : '10')) fx.push(parseFloat(v)); else if (c === (hasFit ? '21' : '20')) fy.push(parseFloat(v)); }
+      const n = Math.min(fx.length, fy.length);
+      for (let k = 0; k < n; k++) {
+        add(fx[k], fy[k]);
+        if (k) length += Math.hypot(fx[k] - fx[k - 1], fy[k] - fy[k - 1]);
+      }
+      splineCnt++;
+    } else if (t === 'ELLIPSE') {
+      const cx = get1(d, '10'), cy = get1(d, '20');
+      const mx = get1(d, '11'), my = get1(d, '21');
+      const ratio = get1(d, '40');
+      let t1 = get1(d, '41'); if (!isFinite(t1)) t1 = 0;
+      let t2 = get1(d, '42'); if (!isFinite(t2)) t2 = 2 * Math.PI;
+      const a = Math.hypot(mx, my), b = a * ratio;
+      if (a > 0 && isFinite(cx) && isFinite(cy) && b > 0) {
+        let sweep = t2 - t1;
+        while (sweep <= 0) sweep += 2 * Math.PI;
+        if (sweep >= 2 * Math.PI - 1e-6) closed++;
+        const per = Math.PI * (3 * (a + b) - Math.sqrt((3 * a + b) * (a + 3 * b))); // Ramanujan
+        length += per * Math.min(sweep / (2 * Math.PI), 1);
+        const ux = mx / a, uy = my / a;
+        for (let k = 0; k <= 36; k++) {
+          const tt = t1 + sweep * k / 36;
+          add(cx + a * Math.cos(tt) * ux - b * Math.sin(tt) * uy, cy + a * Math.cos(tt) * uy + b * Math.sin(tt) * ux);
+        }
+      }
+    } else if (t === 'INSERT') {
+      insertCnt++;
+    }
+  }
+
+  if (!isFinite(length) || length <= 0) throw new Error('未找到可計算的切割實體');
+  let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+  pts.forEach(([x, y]) => { x1 = Math.min(x1, x); y1 = Math.min(y1, y); x2 = Math.max(x2, x); y2 = Math.max(y2, y); });
+  const ok = isFinite(x1);
+  return {
+    cutLen: length * scale,
+    xLen: ok ? (x2 - x1) * scale : 0,
+    yLen: ok ? (y2 - y1) * scale : 0,
+    holes: Math.max(0, closed - 1),
+    closed, splineCnt, insertCnt
+  };
+}
+
+function applyDXF(name, text) {
+  const st = $('#dxfStatus');
+  try {
+    const r = parseDXF(text);
+    quote.sheet.cutLen = Math.round(r.cutLen);
+    quote.sheet.L = Math.round(r.xLen * 10) / 10;
+    quote.sheet.W = Math.round(r.yLen * 10) / 10;
+    quote.sheet.holes = r.holes;
+    quote.sheet.on = true;
+    const cb = document.querySelector('[data-k="sheet.on"]');
+    if (cb) cb.checked = true;
+    syncCardStates();
+    ['cutLen', 'L', 'W', 'holes'].forEach(k => {
+      const el = document.querySelector(`[data-k="sheet.${k}"]`);
+      if (el) el.value = quote.sheet[k];
+    });
+    recalcAndSave();
+    let warn = '';
+    if (r.insertCnt) warn += ` · ${r.insertCnt} 個 INSERT 未計(請先炸開圖塊)`;
+    if (r.splineCnt) warn += ` · ${r.splineCnt} 條 SPLINE 以折線近似`;
+    st.textContent = `✓ ${name} · 線長 ${fmt1(r.cutLen)} mm · ${fmt1(r.xLen)}×${fmt1(r.yLen)} mm · 孔 ${r.holes}${warn}`;
+    st.style.color = warn ? '#b45309' : 'var(--ok)';
+    st.title = st.textContent;
+    toast('已由 DXF 回填板金參數');
+  } catch (err) {
+    st.textContent = '✕ ' + err.message;
+    st.style.color = 'var(--bad)';
+    st.title = err.message;
+  }
+}
+
+$('#btnDxf').addEventListener('click', () => $('#dxfFile').click());
+$('#dxfFile').addEventListener('change', e => {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => applyDXF(f.name, String(rd.result || ''));
+  rd.readAsText(f, 'utf-8');
+  e.target.value = '';
+});
+
+/* ================= 圖紙匯入 (2D / 3D) ================= */
+
+/* --- DXF 文字標註抽取 --- */
+function decodeDxfText(s) {
+  return s
+    .replace(/\\U\+([0-9A-Fa-f]{4})/g, (m, h) => String.fromCharCode(parseInt(h, 16)))
+    .replace(/\\P/gi, '\n')
+    .replace(/\\[A-Za-z][^;\\\n]*;/g, '')
+    .replace(/\\[LlOoKk]/g, '')
+    .replace(/[{}]/g, '')
+    .replace(/%%d/gi, '°').replace(/%%c/gi, 'Ø').replace(/%%p/gi, '±')
+    .replace(/\\~/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function parseDxfTexts(text) {
+  const raw = text.split(/\r\n|\n|\r/);
+  const tok = [];
+  for (let i = 0; i + 1 < raw.length; i += 2) tok.push([raw[i].trim(), raw[i + 1].trim()]);
+  let s = -1, e = tok.length;
+  for (let i = 0; i < tok.length; i++) if (tok[i][0] === '2' && tok[i][1] === 'ENTITIES') { s = i; break; }
+  if (s < 0) return [];
+  for (let i = s; i < tok.length; i++) if (tok[i][0] === '0' && tok[i][1] === 'ENDSEC') { e = i; break; }
+  const out = [];
+  let cur = null;
+  const flush = () => {
+    if (!cur) return;
+    let t = '';
+    if (cur.type === 'TEXT' || cur.type === 'ATTRIB' || cur.type === 'DIMENSION') t = cur.p1.join(' ');
+    else if (cur.type === 'MTEXT') t = cur.p3.join('') + cur.p1.join('');
+    if (t.trim() && t.trim() !== '<>') out.push(decodeDxfText(t));
+    cur = null;
+  };
+  for (let i = s + 1; i < e; i++) {
+    const c = tok[i][0], v = tok[i][1];
+    if (c === '0') { flush(); cur = { type: v, p1: [], p3: [] }; }
+    else if (cur) { if (c === '1') cur.p1.push(v); else if (c === '3') cur.p3.push(v); }
+  }
+  flush();
+  return out;
+}
+
+/* --- 圖紙標註偵測規則 --- */
+const DRAW_MATS = [
+  { id:'peek',   re:/PEEK|聚醚醚酮|聚醚酮/i },
+  { id:'al6061', re:/AL\s*606[13]|606[13]/i },
+  { id:'s45c',   re:/S45C|中碳[鋼钢]|45\s*#/i },
+  { id:'sus_b',  re:/(SUS|STS)\s*304[^\n]{0,10}(塊|块|棒|BAR|ROD)|白鐵塊/i },
+  { id:'sus304', re:/(SUS|STS)\s*304|30[34]\s*不[鏽锈][鋼钢]|[42]Cr13/i },
+  { id:'al5052', re:/AL\s*5052|5052/i },
+  { id:'secc',   re:/SECC|電鍍鋅|电镀锌/i },
+  { id:'spcc',   re:/SPCC|冷軋|冷轧|鋼板|钢板|Q(?:195|235|345)/i }
+];
+const DRAW_PROCS = [
+  { re:/銑|MILL/i, label:'CNC 銑削', cat:'CNC', set:{ 'cnc.on':true, 'cnc.machine':'mill' } },
+  { re:/車[削床]|LATHE|TURNING/i, label:'CNC 車削', cat:'CNC', set:{ 'cnc.on':true, 'cnc.machine':'lathe' } },
+  { re:/焊接|焊道|焊點|焊点|焊縫|焊缝|焊後|焊后|點焊|点焊|滿焊|满焊|WELD/i, label:'焊接', cat:'焊接鉚接', set:{ 'weld.on':true } },
+  { re:/鉚|铆|RIVET/i, label:'鉚接', cat:'焊接鉚接', set:{ 'weld.on':true } },
+  { re:/陽極|阳极|ANODIZ/i, label:'陽極氧化', cat:'表面處理', set:{ 'surface.on':true, 'surface.procId':'anodize' } },
+  { re:/粉體|粉体|POWDER/i, label:'粉體噴塗', cat:'表面處理', set:{ 'surface.on':true, 'surface.procId':'powder' } },
+  { re:/烤漆|噴漆|喷漆|PAINT/i, label:'液體烤漆', cat:'表面處理', set:{ 'surface.on':true, 'surface.procId':'paint' } },
+  { re:/鍍鋅|镀锌|電鍍|电镀|ZINC/i, label:'電鍍鋅', cat:'表面處理', set:{ 'surface.on':true, 'surface.procId':'zinc' } },
+  { re:/雷射|激光|LASER/i, label:'雷射切割', cat:'板金', set:{ 'sheet.on':true, 'sheet.method':'laser' } },
+  { re:/NCT|沖孔|冲孔|PUNCH/i, label:'NCT 沖孔', cat:'板金', set:{ 'sheet.on':true, 'sheet.method':'nct' } },
+  { re:/折彎|折弯|BEND/i, label:'折彎(請確認刀數)', cat:'板金', set:{ 'sheet.on':true } },
+  { re:/CNC/i, label:'CNC 加工(預設銑削)', cat:'CNC', set:{ 'cnc.on':true, 'cnc.machine':'mill' }, generic:true },
+  { re:/板金|鈑金|钣金|SHEET\s*METAL/i, label:'板金件', cat:'板金', set:{ 'sheet.on':true }, generic:true },
+  { re:/熱處理|热处理|淬火|調質|调质|HRC/i, label:'熱處理(外加費用,請列備註或外購)', cat:'提示', set:null },
+  { re:/研磨|磨床|GRIND/i, label:'研磨(建議上調精加工時間)', cat:'提示', set:null },
+  { re:/攻牙|牙孔|THREAD|TAPP?ING|\bTAP\b/i, label:'攻牙 / 牙孔(併入 CNC 或列外購)', cat:'提示', set:null }
+];
+const TOL_LABEL = { normal:'一般 (±0.1) ×1', precision:'精密 (±0.05/IT7) ×1.4', high:'高精密 (±0.005/H6) ×1.9' };
+
+function detectDrawingNotes(txt) {
+  const notes = { material:null, matLabel:'', procs:[], tol:null, tolHits:[], qty:null, bends:null, partName:'', partNo:'', dims:[], size:null, size2:null, sizeEst:null };
+  for (const r of DRAW_MATS) {
+    const m = txt.match(r.re);
+    if (m) { notes.material = r.id; notes.matLabel = m[0].trim(); break; }
+  }
+  const seen = new Set();
+  const covered = new Set();
+  for (const r of DRAW_PROCS) {
+    if (!r.re.test(txt) || seen.has(r.label)) continue;
+    if (r.set) {
+      const keys = Object.keys(r.set);
+      if (r.generic && keys.every(k => covered.has(k))) continue; // 已有專門規則,略過泛用規則
+      keys.forEach(k => covered.add(k));
+    }
+    seen.add(r.label);
+    notes.procs.push({ label:r.label, cat:r.cat, set:r.set });
+  }
+  // 依材質自動分配對應工藝(塊材→CNC、板材→板金)
+  if (notes.material) {
+    const m = settings.materials.find(x => x.id === notes.material);
+    const hasCnc = notes.procs.some(p => p.set && p.set['cnc.on']);
+    const hasSheet = notes.procs.some(p => p.set && p.set['sheet.on']);
+    if (m && m.type === 'block' && !hasCnc) notes.procs.push({ label:'CNC 銑削(依塊材自動分配)', cat:'CNC', set:{ 'cnc.on':true, 'cnc.machine':'mill' } });
+    if (m && m.type !== 'block' && !hasSheet) notes.procs.push({ label:'板金切割 / 折彎(依板材自動分配)', cat:'板金', set:{ 'sheet.on':true } });
+  }
+  // 檢驗重點尺寸(Ø/⌀/R/M 牙等;僅作展示,不進入計價)
+  const dims = [];
+  for (const m of allMatches(txt, /[Ø⌀⌴⌵↧⏥]\s*\d+(?:\.\d+)?|\bR\s?\d+(?:\.\d+)?|\bM\s?(?:[2-9]|1[0-9]|2[0-4])(?!\d)/g)) {
+    const tk = m[0].replace(/\s+/g, '');
+    if (!dims.includes(tk)) dims.push(tk);
+    if (dims.length >= 10) break;
+  }
+  notes.dims = dims;
+  // 外形尺寸:長×寬×厚(合理範圍內視為外形並自動套用);純長×寬僅顯示不套用
+  for (const m of allMatches(txt, /(\d{1,4}(?:\.\d+)?)\s*[x×*]\s*(\d{1,4}(?:\.\d+)?)\s*[x×*]\s*(\d{1,2}(?:\.\d+)?)/g)) {
+    const L = +m[1], W = +m[2], T = +m[3];
+    if (L >= 10 && L <= 3000 && W >= 10 && W <= 3000 && T >= 0.3 && T <= 60) { notes.size = { L, W, T }; break; }
+  }
+  if (!notes.size) {
+    for (const m of allMatches(txt, /(\d{2,4}(?:\.\d+)?)\s*[x×*]\s*(\d{2,4}(?:\.\d+)?)/g)) {
+      const L = +m[1], W = +m[2];
+      if (L >= 10 && L <= 3000 && W >= 10 && W <= 3000) { notes.size2 = { L, W }; break; }
+    }
+  }
+  // 外形尺寸推估:CAD 圖尺寸常以散落數字標註,取標註最大兩值(≈ 顯示,僅供明細參考;
+  // 先剔除公差表(< - <=)、±公差、圖號/料號、日期、页码等非外形數字)
+  if (!notes.size && !notes.size2) {
+    const clean = txt
+      .replace(/页[码碼][:：]?\s*[\d\s-]+/g, ' ')
+      .replace(/\b20\d{6}\b/g, ' ')
+      .replace(/(\d+(?:\.\d+)?)\s*<\s*-?\s*<=?\s*(\d+(?:\.\d+)?)/g, ' ')
+      .replace(/(\d+(?:\.\d+)?)\s*<\s*-?\s*<=?/g, ' ')
+      .replace(/(\d+(?:\.\d+)?)\s*<\s*-/g, ' ')
+      .replace(/<=?\s*\d+(?:\.\d+)?/g, ' ')
+      .replace(/≤\s*\d+(?:\.\d+)?/g, ' ')
+      .replace(/±\s*\d+(?:\.\d+)?/g, ' ')
+      .replace(/[A-Za-z]{1,4}\d{2,}[A-Za-z0-9._-]*/g, ' ');
+    const vals = [];
+    for (const m of allMatches(clean, /(?:^|[^0-9.])(\d{2,4}(?:\.\d{1,2})?)(?![0-9.])/gm)) {
+      const v = +m[1];
+      if (v >= 10 && v <= 3000) vals.push(v);
+    }
+    if (vals.length >= 2) {
+      const uniq = [...new Set(vals)].sort((a, b) => b - a);
+      if (uniq.length >= 2) notes.sizeEst = { L: uniq[0], W: uniq[1] };
+    }
+  }
+  const rank = { normal:0, precision:1, high:2 };
+  let tol = null;
+  const tolHits = [];
+  const setT = (c, tok) => {
+    if (tok == null) return;
+    const t = String(tok).replace(/\s+/g, ' ').trim().slice(0, 26);
+    if (t && !tolHits.some(h => h.tok === t)) tolHits.push({ tok:t, level:c });
+    if (!tol || rank[c] > rank[tol]) tol = c;
+  };
+  const tolTxt = txt.replace(/\+\s*\/\s*-/g, '±');
+  for (const m of allMatches(tolTxt, /±\s*0?\.(\d{1,4})/g)) {
+    const v = parseFloat('0.' + m[1]);
+    setT(v <= 0.0051 ? 'high' : v <= 0.0501 ? 'precision' : 'normal', m[0]);
+  }
+  for (const m of allMatches(txt, /\+\s*0?\.(\d{1,4})\s*\/\s*-\s*0?\.(\d{1,4})/g)) {
+    const v = Math.max(parseFloat('0.' + m[1]), parseFloat('0.' + m[2]));
+    setT(v <= 0.0051 ? 'high' : v <= 0.0501 ? 'precision' : 'normal', m[0]);
+  }
+  for (const m of allMatches(txt, /(?:[0-9]\s*)?(?:H6|H7|h6|g6|f7)\b|\bIT[56]\b/g)) setT('precision', m[0]);
+  for (const m of allMatches(txt, /\bH5\b|\bIT5\b|\bh5\b/g)) setT('high', m[0]);
+  for (const m of allMatches(txt, /Ra\s*([\d.]+)/gi)) {
+    const v = parseFloat(m[1]);
+    setT(v <= 0.4 ? 'high' : v <= 1.6 ? 'precision' : 'normal', m[0]);
+  }
+  for (const m of allMatches(txt, /ISO\s*2768\s*[-:]\s*([fmc])\b/gi)) {
+    const c = m[1].toLowerCase();
+    setT(c === 'c' ? 'high' : c === 'f' ? 'precision' : 'normal', m[0]);
+  }
+  // 幾何公差(GD&T):符號或中文術語,後方可帶公差值
+  const gdtRe = /(位置度|同心度|垂直度|平行度|平面度|真圓度|圓柱度|輪廓度|跳動|⌖|◎|⊥|∥|∠|⏥|⌭|⌰|↗|POSITION|CONCENTRICITY|PERPENDICULARITY|PARALLELISM|FLATNESS|ROUNDNESS|RUNOUT)\s*([0-9]*\.?[0-9]+)?/gi;
+  for (const m of allMatches(txt, gdtRe)) {
+    const v = parseFloat(m[2]);
+    setT(isFinite(v) && v > 0 && v <= 0.021 ? 'high' : 'precision', m[0]);
+  }
+  notes.tol = tol;
+  notes.tolHits = tolHits;
+  const qm = txt.match(/(?:Q'?TY|數量|数量|需求|訂購|订购)\s*[:：;；]?\s*(\d+)/i) ||
+             txt.match(/(\d{1,6})\s*(?:PCS?|EA|件|個|个)(?![A-Za-z0-9])/i);
+  if (qm) notes.qty = parseInt(qm[1], 10) || null;
+  const bm = txt.match(/折[彎弯]\s*([1-9]\d?)\s*(?:刀|道|處|处)/);
+  if (bm) notes.bends = parseInt(bm[1], 10) || null;
+  const pm = txt.match(/(?:品名|名稱|名称|PART\s*NAME)\s*[::]?\s*([^\s,;|]{1,30})/i);
+  if (pm) notes.partName = pm[1];
+  const nm = txt.match(/(?:圖號|图号|DWG\s*(?:NO\.?|#)?|DRAWING\s*NO\.?|PART\s*NO\.?)\s*[::]?\s*([A-Za-z0-9._-]+)/i);
+  if (nm) notes.partNo = nm[1];
+  return notes;
+}
+
+/* --- STL:體積 / 表面積 / 包絡 --- */
+function parseSTL(buf) {
+  const bytes = new Uint8Array(buf);
+  const dv = new DataView(buf);
+  const verts = [];
+  const head = new TextDecoder('utf-8').decode(bytes.slice(0, Math.min(400, bytes.length))).toLowerCase();
+  let isAscii = head.replace(/^\s+/, '').startsWith('solid');
+  if (isAscii) {
+    const txt = new TextDecoder('utf-8').decode(bytes);
+    for (const m of allMatches(txt, /vertex\s+([-\d.eE+]+)\s+([-\d.eE+]+)\s+([-\d.eE+]+)/g)) verts.push([+m[1], +m[2], +m[3]]);
+    if (!verts.length || verts.length % 3 !== 0) isAscii = false;
+    if (isAscii && buf.byteLength > 84) {
+      const n0 = dv.getUint32(80, true);
+      if (84 + n0 * 50 === buf.byteLength) isAscii = false; // 實為二進位
+    }
+    if (!isAscii) verts.length = 0;
+  }
+  let tris = Math.round(verts.length / 3);
+  if (!isAscii) {
+    if (buf.byteLength < 84) throw new Error('STL 檔太小或格式錯誤');
+    const n = dv.getUint32(80, true);
+    if (84 + n * 50 > buf.byteLength) throw new Error('STL 結構不完整(三角面數不符)');
+    const cap = Math.min(n, 800000);
+    for (let i = 0; i < cap; i++) {
+      const off = 84 + i * 50 + 12;
+      for (let k = 0; k < 3; k++) verts.push([dv.getFloat32(off + k * 12, true), dv.getFloat32(off + k * 12 + 4, true), dv.getFloat32(off + k * 12 + 8, true)]);
+    }
+    tris = n;
+  }
+  let vol = 0, area = 0;
+  let x1 = Infinity, y1 = Infinity, z1 = Infinity, x2 = -Infinity, y2 = -Infinity, z2 = -Infinity;
+  for (let i = 0; i + 2 < verts.length; i += 3) {
+    const a = verts[i], b = verts[i + 1], c = verts[i + 2];
+    for (const p of [a, b, c]) {
+      if (p[0] < x1) x1 = p[0]; if (p[0] > x2) x2 = p[0];
+      if (p[1] < y1) y1 = p[1]; if (p[1] > y2) y2 = p[1];
+      if (p[2] < z1) z1 = p[2]; if (p[2] > z2) z2 = p[2];
+    }
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+    const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+    area += Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2;
+    vol += (a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6;
+  }
+  if (!isFinite(x1)) throw new Error('STL 無頂點資料');
+  return { xLen:x2 - x1, yLen:y2 - y1, zLen:z2 - z1, volume:Math.abs(vol), area, tri:tris };
+}
+
+/* --- STEP:包絡框 --- */
+function parseSTEP(text) {
+  let scale = 1;
+  if (/CONVERSION_BASED_UNIT\s*\(\s*'INCH'/i.test(text)) scale = 25.4;
+  else if (/CONVERSION_BASED_UNIT\s*\(\s*'FOOT'/i.test(text)) scale = 304.8;
+  let x1 = Infinity, y1 = Infinity, z1 = Infinity, x2 = -Infinity, y2 = -Infinity, z2 = -Infinity, n = 0;
+  for (const m of allMatches(text, /CARTESIAN_POINT\s*\(\s*'[^']*'\s*,\s*\(\s*([-\d.eE+]+)\s*,\s*([-\d.eE+]+)\s*,\s*([-\d.eE+]+)\s*\)/g)) {
+    const x = +m[1], y = +m[2], z = +m[3];
+    if (![x, y, z].every(isFinite)) continue;
+    if (x < x1) x1 = x; if (x > x2) x2 = x;
+    if (y < y1) y1 = y; if (y > y2) y2 = y;
+    if (z < z1) z1 = z; if (z > z2) z2 = z;
+    n++;
+  }
+  if (!n) throw new Error('STEP 中找不到 CARTESIAN_POINT 幾何點');
+  return { xLen:(x2 - x1) * scale, yLen:(y2 - y1) * scale, zLen:(z2 - z1) * scale, points:n };
+}
+
+/* --- 分析與套用 --- */
+let drawParsed = null;
+
+/* --- PDF:文字標註抽取(無外部依賴) --- */
+function pdfLatinFromBytes(bytes) {
+  let s = '';
+  const CH = 0x8000;
+  for (let i = 0; i < bytes.length; i += CH) s += String.fromCharCode.apply(null, bytes.subarray(i, i + CH));
+  return s;
+}
+function pdfBytesFromLatin(s) {
+  const b = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i) & 0xff;
+  return b;
+}
+function pdfHexToBytes(h) {
+  h = h.replace(/\s+/g, '');
+  if (h.length % 2) h += '0';
+  const b = new Uint8Array(h.length / 2);
+  for (let i = 0; i < b.length; i++) b[i] = parseInt(h.substr(i * 2, 2), 16) || 0;
+  return b;
+}
+async function pdfInflate(bytes) {
+  if (typeof DecompressionStream === 'undefined') return null;
+  for (const fmt of ['deflate', 'deflate-raw']) {
+    try {
+      const st = new Blob([bytes]).stream().pipeThrough(new DecompressionStream(fmt));
+      return new Uint8Array(await new Response(st).arrayBuffer());
+    } catch (e) { /* try next */ }
+  }
+  return null;
+}
+function pdfDecodeLiteral(s) {
+  let out = '';
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (ch !== '\\') { out += ch; continue; }
+    const nx = s[++i];
+    if (nx == null) break;
+    if (nx === 'n') out += '\n';
+    else if (nx === 'r') out += '\r';
+    else if (nx === 't') out += '\t';
+    else if (nx === 'b' || nx === 'f') out += ' ';
+    else if (nx === '(' || nx === ')' || nx === '\\') out += nx;
+    else if (nx >= '0' && nx <= '7') {
+      let oct = nx;
+      while (oct.length < 3 && s[i + 1] >= '0' && s[i + 1] <= '7') oct += s[++i];
+      out += String.fromCharCode(parseInt(oct, 8) & 0xff);
+    }
+    else if (nx === '\n') { /* 續行 */ }
+    else if (nx === '\r') { if (s[i + 1] === '\n') i++; }
+    else out += nx;
+  }
+  return out;
+}
+function pdfParseCMap(streams) {
+  const map = new Map();
+  const hexDst = h => {
+    h = h.replace(/\s+/g, '');
+    if (h.length % 4 === 0) {
+      try { return new TextDecoder('utf-16be').decode(pdfHexToBytes(h)); } catch (e) { return ''; }
+    }
+    let s = '';
+    for (let i = 0; i < h.length; i += 2) s += String.fromCharCode(parseInt(h.substr(i, 2), 16) || 0);
+    return s;
+  };
+  for (const t of streams) {
+    if (t.indexOf('beginbfchar') < 0 && t.indexOf('beginbfrange') < 0) continue;
+    for (const block of allMatches(t, /beginbfchar([\s\S]{0,40000}?)endbfchar/g)) {
+      for (const m of allMatches(block[1], /<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>/g)) {
+        if (map.size > 8192) break;
+        map.set(parseInt(m[1], 16), hexDst(m[2]));
+      }
+    }
+    for (const block of allMatches(t, /beginbfrange([\s\S]{0,40000}?)endbfrange/g)) {
+      for (const m of allMatches(block[1], /<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>/g)) {
+        const lo = parseInt(m[1], 16), hi = parseInt(m[2], 16);
+        const d0 = hexDst(m[3]);
+        if (hi < lo || hi - lo > 2000 || !d0) continue;
+        for (let c = lo; c <= hi; c++) map.set(c, d0.slice(0, -1) + String.fromCharCode(d0.charCodeAt(d0.length - 1) + (c - lo)));
+      }
+      for (const m of allMatches(block[1], /<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*\[([\s\S]{0,8000}?)\]/g)) {
+        let c = parseInt(m[1], 16);
+        for (const d of allMatches(m[3], /<([0-9A-Fa-f]+)>/g)) map.set(c++, hexDst(d[1]));
+      }
+    }
+  }
+  return map;
+}
+function pdfDecodeBytes(bytes, toUni) {
+  if (!bytes.length) return '';
+  if (toUni && toUni.size) {
+    let ok1 = 0;
+    for (const b of bytes) if (toUni.has(b)) ok1++;
+    const r1 = ok1 / bytes.length;
+    let pairs = 0, ok2 = 0;
+    for (let i = 0; i + 1 < bytes.length; i += 2) { pairs++; if (toUni.has((bytes[i] << 8) | bytes[i + 1])) ok2++; }
+    const r2 = pairs ? ok2 / pairs : 0;
+    if (r2 >= 0.6 && r2 >= r1) {
+      let s = '';
+      for (let i = 0; i + 1 < bytes.length; i += 2) s += (toUni.get((bytes[i] << 8) | bytes[i + 1]) || '');
+      return s;
+    }
+    if (r1 >= 0.6) {
+      let s = '';
+      for (const b of bytes) s += (toUni.get(b) || '');
+      return s;
+    }
+  }
+  let printable = 0;
+  for (const b of bytes) if (b === 9 || b === 10 || b === 13 || (b >= 32 && b < 127)) printable++;
+  if (printable / bytes.length >= 0.8) {
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
+    catch (e) { return new TextDecoder('windows-1252').decode(bytes); }
+  }
+  // 含高位元組:先試嚴格 UTF-8(部分 PDF 直接以 UTF-8 寫入中文標註)
+  if (bytes.some(b => b >= 0x80)) {
+    try {
+      const s8 = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+      if (!/[\u0000-\u0008\u000e-\u001f]/.test(s8)) return s8;
+    } catch (e) { /* 非 UTF-8,續試其他編碼 */ }
+  }
+  if (bytes.length % 2 === 0) {
+    try {
+      const s = new TextDecoder('utf-16be').decode(bytes);
+      let good = 0;
+      for (const ch of s) if (ch >= ' ' && ch !== '\uFFFD') good++;
+      if (s.length && good / s.length >= 0.8) return s;
+    } catch (e) {}
+  }
+  return new TextDecoder('windows-1252').decode(bytes).replace(/[\u0000-\u001f]+/g, ' ').trim();
+}
+/* GBK 亂碼還原:中文 CAD 圖(AutoCAD 簡中版)常以 GBK 位元組寫入文字,
+   被誤判為 Latin-1(「´ã¼þÃû³Æ」)或 UTF-16BE(「훎뻟쏻돆」)而亂碼;
+   以 UTF-16 碼元重建位元組後用 GBK 解碼,只在漢字變多、亂碼變少時採用 */
+function pdfCountHan(s) {
+  let n = 0;
+  for (const ch of s) { const c = ch.codePointAt(0); if (c >= 0x4E00 && c <= 0x9FFF) n++; }
+  return n;
+}
+function pdfCountMoji(s) {
+  let n = 0;
+  for (const ch of s) {
+    const c = ch.codePointAt(0);
+    if ((c >= 0x80 && c <= 0xFF) || (c >= 0x3400 && c <= 0x4DBF) || (c >= 0x1100 && c <= 0x11FF) || (c >= 0xAC00 && c <= 0xD7A3)) n++;
+  }
+  return n;
+}
+function pdfDecodeGbk(bytes) {
+  for (const enc of ['gbk', 'gb18030']) {
+    try { return new TextDecoder(enc).decode(bytes); } catch (e) { /* try next */ }
+  }
+  return null;
+}
+function pdfFixMojibake(s) {
+  if (!s || s.length < 2) return s;
+  const m0 = pdfCountMoji(s), h0 = pdfCountHan(s);
+  if (m0 < 2 || m0 <= h0) return s;
+  const bs = [];
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if (c <= 0xFF) bs.push(c);
+    else { bs.push((c >> 8) & 0xFF, c & 0xFF); }
+  }
+  const g = pdfDecodeGbk(new Uint8Array(bs));
+  if (!g) return s;
+  const h1 = pdfCountHan(g), m1 = pdfCountMoji(g);
+  // 接受條件:漢字大幅改善(≥2)或至少 +1 且亂碼大幅減少(≥3,例:混入單一漢字的短標註)
+  if ((h1 - h0 >= 2 || (h1 > h0 && m0 - m1 >= 3)) && m1 < m0) return g;
+  return s;
+}
+function pdfExtractTextOps(t) {
+  const out = [];
+  let m;
+  const reLit = /\(((?:\\.|[^\\()])*)\)\s*(?:Tj|'|")/g;
+  while ((m = reLit.exec(t))) out.push({ s: m[1], hex: false });
+  const reHx = /<([0-9A-Fa-f\s]+)>\s*Tj/g;
+  while ((m = reHx.exec(t))) out.push({ s: m[1], hex: true });
+  const reArr = /\[([\s\S]{1,6000}?)\]\s*TJ/g;
+  while ((m = reArr.exec(t))) {
+    for (const sm of allMatches(m[1], /\(((?:\\.|[^\\()])*)\)/g)) out.push({ s: sm[1], hex: false });
+    for (const sm of allMatches(m[1], /<([0-9A-Fa-f\s]+)>/g)) out.push({ s: sm[1], hex: true });
+  }
+  return out;
+}
+async function parsePDFText(buf) {
+  const bytes = new Uint8Array(buf);
+  const latin = pdfLatinFromBytes(bytes);
+  if (latin.slice(0, 1024).indexOf('%PDF') < 0) throw new Error('不是有效的 PDF 檔');
+  if (/\/Encrypt\s*<</.test(latin) || /\/Encrypt\s+\d+\s+\d+\s+R/.test(latin)) throw new Error('PDF 已加密,請先解除密碼再匯入');
+  const objs = [];
+  const re = /(\d+)\s+(\d+)\s+obj\b/g;
+  let m;
+  while ((m = re.exec(latin))) {
+    const start = m.index + m[0].length;
+    const end = latin.indexOf('endobj', start);
+    if (end < 0) break;
+    const body = latin.slice(start, end);
+    const sIdx = body.indexOf('stream');
+    const o = { num: +m[1], dict: sIdx >= 0 ? body.slice(0, sIdx) : body, raw: null };
+    if (sIdx >= 0) {
+      let ds = sIdx + 6;
+      if (body[ds] === '\r') ds++;
+      if (body[ds] === '\n') ds++;
+      const de = body.lastIndexOf('endstream');
+      if (de > ds) {
+        let raw = body.slice(ds, de);
+        const lm = /\/Length\s+(\d+)(?!\s+\d+\s+R)/.exec(o.dict);
+        if (lm && +lm[1] > 0 && +lm[1] <= raw.length) raw = raw.slice(0, +lm[1]);
+        else raw = raw.replace(/[\r\n]+$/, '');
+        o.raw = raw;
+      }
+    }
+    objs.push(o);
+    re.lastIndex = end + 6;
+  }
+  // 展開壓縮物件流(/ObjStm):線性化大型 CAD PDF 的頁面樹(/Pages、/Kids)常藏在其中,
+  // 不解壓會使逐頁走訪失敗(pages=0),退回單圖模式。ObjStm 內僅能存放非串流物件,併入後即可走訪。
+  const objNums = new Set(objs.map(o => o.num));
+  for (const o of objs.slice()) {
+    if (o.raw == null || !/\/Type\s*\/ObjStm/.test(o.dict)) continue;
+    const nm = /\/N\s+(\d+)/.exec(o.dict), fm = /\/First\s+(\d+)/.exec(o.dict);
+    if (!nm || !fm) continue;
+    let rb = pdfBytesFromLatin(o.raw);
+    if (/FlateDecode/.test(o.dict)) {
+      const inf = await pdfInflate(rb);
+      if (!inf) continue;
+      rb = inf;
+    }
+    const t = pdfLatinFromBytes(rb);
+    const n = Math.min(+nm[1], 4096), first = +fm[1];
+    if (first <= 0 || first >= t.length) continue;
+    const pairs = [];
+    for (const pm of allMatches(t.slice(0, first), /(\d+)\s+(\d+)/g)) pairs.push([+pm[1], +pm[2]]);
+    for (let i = 0; i < Math.min(n, pairs.length); i++) {
+      const num = pairs[i][0];
+      if (objNums.has(num)) continue;
+      const s0 = first + pairs[i][1];
+      const s1 = i + 1 < pairs.length ? first + pairs[i + 1][1] : t.length;
+      if (s0 >= t.length || s1 <= s0) continue;
+      objs.push({ num, dict: t.slice(s0, s1), raw: null });
+      objNums.add(num);
+    }
+  }
+  const streamTextByNum = new Map();
+  const streams = [];
+  for (const o of objs) {
+    if (o.raw == null) continue;
+    if (/\/Image\b|DCTDecode|JPXDecode/.test(o.dict)) continue;
+    if (/\/Type\s*\/(ObjStm|XRef)\b/.test(o.dict)) continue; // 已用於物件展開,勿再當文字流掃描
+    const rb = pdfBytesFromLatin(o.raw);
+    let txt = null;
+    if (/FlateDecode/.test(o.dict)) {
+      if (rb.length > 15e6) continue;
+      const inf = await pdfInflate(rb);
+      if (inf) txt = pdfLatinFromBytes(inf);
+    } else if (rb.length < 20e6) {
+      txt = o.raw;
+    }
+    if (txt != null) { streams.push(txt); streamTextByNum.set(o.num, txt); }
+  }
+  const toUni = pdfParseCMap(streams);
+  const decodeOps = t => {
+    const out = [];
+    if (t == null || (t.indexOf('Tj') < 0 && t.indexOf('TJ') < 0)) return out;
+    for (const op of pdfExtractTextOps(t)) {
+      const b = op.hex ? pdfHexToBytes(op.s) : pdfBytesFromLatin(pdfDecodeLiteral(op.s));
+      const s = pdfFixMojibake(pdfDecodeBytes(b, toUni)).replace(/\u0000/g, '').replace(/\s+/g, ' ').trim();
+      if (s) out.push(s);
+      if (out.length > 1200) break;
+    }
+    return out;
+  };
+  const texts = [];
+  outer:
+  for (const t of streams) {
+    for (const s of decodeOps(t)) {
+      texts.push(s);
+      if (texts.length > 4000) break outer;
+    }
+  }
+  if (!texts.length) throw new Error('PDF 中找不到可抽取的文字(可能為外框化字型或掃描影像,請改用 DXF)');
+  // 逐頁抽取:依 /Pages → /Kids 順序走訪頁面物件,以 /Contents 對應的文字流分頁;失敗則回空由呼叫端退回單圖模式
+  let pages = [];
+  try {
+    const objByNum = new Map(objs.map(o => [o.num, o]));
+    const allKids = new Set();
+    for (const o of objs) {
+      const km = /\/Kids\s*\[([^\]]*)\]/.exec(o.dict);
+      if (km) for (const r of allMatches(km[1], /(\d+)\s+\d+\s+R/g)) allKids.add(+r[1]);
+    }
+    const pageNums = [];
+    const visited = new Set();
+    const walk = (num, depth) => {
+      if (depth > 8 || !num || visited.has(num)) return;
+      visited.add(num);
+      const o = objByNum.get(num);
+      if (!o) return;
+      const km = /\/Kids\s*\[([^\]]*)\]/.exec(o.dict);
+      if (km) { for (const r of allMatches(km[1], /(\d+)\s+\d+\s+R/g)) walk(+r[1], depth + 1); return; }
+      if (/\/Type\s*\/Page(?![a-zA-Z])/.test(o.dict)) pageNums.push(num);
+    };
+    for (const o of objs) {
+      if (/\/Type\s*\/Pages\b/.test(o.dict) && !allKids.has(o.num)) walk(o.num, 0);
+    }
+    if (pageNums.length) {
+      pages = pageNums.map(num => {
+        const o = objByNum.get(num);
+        const cm = /\/Contents\s*(\[[^\]]*\]|\d+\s+\d+\s+R)/.exec(o.dict);
+        const refs = [];
+        if (cm) {
+          for (const r of allMatches(cm[1], /(\d+)\s+\d+\s+R/g)) {
+            const n = +r[1];
+            if (streamTextByNum.has(n)) refs.push(n);
+            else {
+              const tgt = objByNum.get(n);
+              if (tgt && /^\s*\[/.test(tgt.dict)) for (const r2 of allMatches(tgt.dict, /(\d+)\s+\d+\s+R/g)) if (streamTextByNum.has(+r2[1])) refs.push(+r2[1]);
+            }
+          }
+        }
+        return refs.reduce((acc, n) => acc.concat(decodeOps(streamTextByNum.get(n))), []);
+      });
+    }
+  } catch (e) { pages = []; }
+  if (pages.length && !pages.some(p => p.length)) pages = [];
+  return { texts, pages };
+}
+
+async function analyzeDrawing(name, content) {
+  const ext = (name.split('.').pop() || '').toLowerCase();
+  const res = { kind:ext, name, geom:null, notes:null, texts:[], warnings:[] };
+  if (ext === 'dxf') {
+    res.geom = parseDXF(content);
+    res.texts = parseDxfTexts(content);
+    res.notes = detectDrawingNotes(res.texts.join('\n'));
+  } else if (ext === 'pdf') {
+    if (typeof content === 'string') throw new Error('PDF 需以二進位讀取');
+    const { texts, pages } = await parsePDFText(content);
+    res.texts = texts;
+    res.notes = detectDrawingNotes(texts.join('\n'));
+    if (pages && pages.length > 1) {
+      res.pages = pages.map((pt, i) => ({ page: i + 1, texts: pt, notes: detectDrawingNotes(pt.join('\n')) }));
+      res.warnings.push(`多圖紙 PDF:共 ${pages.length} 頁,將逐頁分類並批次報價`);
+    }
+    res.warnings.push('PDF 僅抽取文字標註,尺寸幾何請搭配 DXF 或 3D 檔');
+    if (!res.pages && !res.notes.material && !res.notes.procs.length) res.warnings.push('未辨識到材質/製程關鍵字,請確認 PDF 文字非外框化或掃描');
+  } else if (ext === 'stl') {
+    if (typeof content === 'string') throw new Error('STL 需以二進位讀取');
+    res.geom = parseSTL(content);
+    if (res.geom.tri > 800000) res.warnings.push('大型 STL:僅取樣前 80 萬三角面計算');
+  } else if (ext === 'step' || ext === 'stp') {
+    res.geom = parseSTEP(content);
+    res.warnings.push('STEP 為 B-rep:包絡框取所有幾何點,體積請另存 STL 取得');
+  } else {
+    throw new Error('僅支援 .pdf / .dxf / .stl / .step / .stp');
+  }
+  return res;
+}
+
+function renderDetect(d) {
+  if (d.pages && d.pages.length > 1) { renderMultiDetect(d); return; }
+  const g = d.geom || {}, nt = d.notes || {};
+  const rows = [];
+  if (d.kind === 'dxf') {
+    const matRow = nt.material ? settings.materials.find(x => x.id === nt.material) : null;
+    const blockNote = matRow && matRow.type === 'block' ? '<span class="muted">(塊材件:幾何僅供參考,套用不寫入板金欄位)</span>' : '';
+    rows.push(['幾何', `外形 ${fmt1(g.xLen)}×${fmt1(g.yLen)} mm;切割線長 ${fmt1(g.cutLen)} mm;閉合輪廓 ${g.closed}(孔 ${g.holes})${blockNote}`]);
+    rows.push(['文字', `${d.texts.length} 段圖紙標註${d.texts.length ? ':<span class="muted">' + esc(d.texts.slice(0, 4).join(' | ').slice(0, 120)) + (d.texts.length > 4 ? ' …' : '') + '</span>' : ''}`]);
+  } else if (d.kind === 'stl') {
+    rows.push(['包絡', `${fmt1(g.xLen)} × ${fmt1(g.yLen)} × ${fmt1(g.zLen)} mm`]);
+    rows.push(['體積', `${fmt(Math.round(g.volume / 1000))} cm³(實體)`]);
+    rows.push(['表面積', `${fmt1(g.area / 1e4 / 100)} m²(${fmt(g.tri)} 三角面)`]);
+  } else if (d.kind === 'step' || d.kind === 'stp') {
+    rows.push(['包絡', `${fmt1(g.xLen)} × ${fmt1(g.yLen)} × ${fmt1(g.zLen)} mm(${fmt(g.points)} 點)`]);
+  } else if (d.kind === 'pdf') {
+    rows.push(['文字', `抽取 ${d.texts.length} 段 PDF 文字${d.texts.length ? ':<span class="muted">' + esc(d.texts.slice(0, 4).join(' | ').slice(0, 120)) + (d.texts.length > 4 ? ' …' : '') + '</span>' : ''}`]);
+  }
+  if (nt.material) {
+    const m = settings.materials.find(x => x.id === nt.material);
+    rows.push(['材質', `${esc(m ? m.name : nt.material)}(由「${esc(nt.matLabel)}」判定 → ${m && m.type === 'block' ? 'CNC 塊材' : '板金'})`]);
+  }
+  if (nt.procs && nt.procs.length) {
+    rows.push(['工藝分配', '<div class="proc-chips">' + nt.procs.map((p, i) => p.set
+      ? `<label class="proc-chip"><input type="checkbox" data-pidx="${i}" checked>${esc(p.label)} → ${esc(p.cat)}</label>`
+      : `<span class="proc-chip note">${esc(p.label)}</span>`).join('') + '</div>']);
+  }
+  if (nt.dims && nt.dims.length) rows.push(['檢驗重點', `${esc(nt.dims.join('、'))}<span class="muted">(尺寸 / 牙孔標註;套用後列於報價明細與列印)</span>`]);
+  if (nt.tol) {
+    const lvName = { normal:'一般', precision:'精密', high:'高精密' };
+    const ev = (nt.tolHits || []).slice(0, 8).map(h => `${esc(h.tok)}<span class="muted">(${lvName[h.level]})</span>`).join('、');
+    let s = TOL_LABEL[nt.tol];
+    if (ev) s += `<br><span class="muted">依據:${ev}</span>`;
+    s += `<br><span class="muted">套用 → CNC 公差等級${quote.cnc.on ? '' : '(CNC 未啟用,啟用後生效)'}`;
+    if (nt.tol !== 'normal') s += `;若精修工時為 0 將預填 ${nt.tol === 'high' ? 10 : 5} min`;
+    s += '</span>';
+    rows.push(['精度/公差', s]);
+  }
+  if (nt.qty) rows.push(['數量', `${nt.qty} 件(套用後寫入報價數量)`]);
+  if (nt.bends) rows.push(['折彎', `圖面 ${nt.bends} 刀(套用後寫入板金折彎刀數)`]);
+  if (nt.partNo) rows.push(['圖號', esc(nt.partNo)]);
+  if (nt.partName) rows.push(['品名', esc(nt.partName)]);
+  d.warnings.forEach(w => rows.push(['注意', `<span style="color:#b45309">${esc(w)}</span>`]));
+  if (!rows.length) rows.push(['結果', '未偵測到可用資訊,請手動填寫。']);
+  const chipHint = (nt.procs || []).some(p => p.set)
+    ? '<div class="muted" style="margin-top:6px;font-size:12px">依圖面標註自動分配;自動模式下,圖面未標註的製程卡片會一併關閉(可再手動開啟)。公差等級、數量、折彎刀數一併寫入;調整勾選後請按「重新套用」。</div>' : '';
+  $('#drawDetect').innerHTML = `<div class="detect-grid">${rows.map(([k, v]) => `<div class="detect-row"><span class="k">${k}</span><span>${v}</span></div>`).join('')}</div>
+    ${chipHint}
+    <div style="margin-top:10px"><button type="button" class="btn primary" id="btnApplyDetect">套用勾選項目</button></div>`;
+}
+
+/* 匯入/套用圖紙時以預設範本重建主報價(與批次報價同基準),僅保留客戶,避免前次報價的一次性費用、外購件等殘留污染 */
+function resetQuoteForDrawing() {
+  const keepCustomer = quote.customer;
+  quote = defaultQuote();
+  quote.customer = keepCustomer;
+}
+
+function applyDrawing(auto, ov) {
+  const d = ov || drawParsed;
+  if (!d) return;
+  resetQuoteForDrawing();
+  if (!ov && d.pages && d.pages.length > 1) {
+    runBatchQuote(); // 多圖紙:逐頁批次報價
+    if (auto) {
+      const first = (batchRows || []).find(r => r.ok);
+      if (first) {
+        batchActivePage = first.page;
+        applyDrawing(false, d.pages[first.page - 1]); // 一鍵導入:首張可計價圖紙同步載入主報價
+        renderBatchRows(true);
+        const okRows = batchRows.filter(r => r.ok);
+        const totalWith = okRows.reduce((s, r) => s + r.calc.withTax, 0);
+        toast(`一鍵導入完成:主報價已載入第 ${first.page} 張;批次 ${okRows.length}/${batchRows.length} 張,含稅合計 NT$ ${fmt(totalWith)}`);
+      } else {
+        drawPending = false;
+      }
+    }
+    return;
+  }
+  const g = d.geom || {}, nt = d.notes || {};
+  const applied = [];
+  const matRow = nt.material ? settings.materials.find(x => x.id === nt.material) : null;
+  const blockPart = !!(matRow && matRow.type === 'block');
+  // 已勾選的工藝 chip(決定板金/CNC 是否由圖面啟用);單頁套用時取該頁全部工藝
+  const checkedSets = ov
+    ? (nt.procs || []).filter(p => p && p.set)
+    : $$('#drawDetect [data-pidx]').filter(cb => cb.checked)
+      .map(cb => (nt.procs || [])[num(cb.dataset.pidx)]).filter(p => p && p.set);
+  const anySheetSet = checkedSets.some(p => p.set['sheet.on']);
+  const anySurfaceSet = checkedSets.some(p => p.set['surface.on']);
+  const anyCncSet = checkedSets.some(p => p.set['cnc.on']);
+  const anyWeldSet = checkedSets.some(p => p.set['weld.on']);
+  const is3D = d.kind === 'stl' || d.kind === 'step' || d.kind === 'stp';
+  if (d.kind === 'dxf') {
+    if (!blockPart) {
+      quote.sheet.on = true;
+      quote.sheet.cutLen = Math.round(g.cutLen);
+      quote.sheet.L = Math.round(g.xLen * 10) / 10;
+      quote.sheet.W = Math.round(g.yLen * 10) / 10;
+      quote.sheet.holes = g.holes;
+      applied.push('板金幾何');
+      if (anySurfaceSet) {
+        const a = 2 * (g.xLen * g.yLen) / 1e6; // 雙面展開面積估算
+        if (a > 0) {
+          quote.surface.area = Math.max(0.01, Math.round(a * 100) / 100);
+          applied.push(`表面積 ${quote.surface.area} m²(雙面估算)`);
+        }
+      }
+    } else if (!anySheetSet) {
+      applied.push('板金不寫入(塊材件)');
+    }
+  } else if (d.kind === 'stl' || d.kind === 'step' || d.kind === 'stp') {
+    if (g.xLen > 0) quote.cnc.L = Math.round(g.xLen * 10) / 10;
+    if (g.yLen > 0) quote.cnc.W = Math.round(g.yLen * 10) / 10;
+    if (g.zLen > 0) quote.cnc.H = Math.round(g.zLen * 10) / 10;
+    applied.push('毛坯尺寸');
+    if (d.kind === 'stl') {
+      const stockCm3 = g.xLen * g.yLen * g.zLen / 1000;
+      const partCm3 = g.volume / 1000;
+      quote.cnc.removeVol = Math.max(0, Math.round(stockCm3 - partCm3));
+      quote.surface.area = Math.max(0.01, Math.round(g.area / 1e4) / 100);
+      applied.push('移除體積', '表面積');
+    }
+    if (!quote.cnc.on) { quote.cnc.on = true; applied.push('CNC 啟用(3D 件)'); }
+  }
+  if (d.kind === 'pdf' && nt.size) {
+    // 圖面「長×寬×厚」外形標註:自動寫入尺寸
+    if (blockPart) {
+      quote.cnc.L = nt.size.L; quote.cnc.W = nt.size.W; quote.cnc.H = nt.size.T;
+      applied.push(`外形尺寸 ${nt.size.L}×${nt.size.W}×${nt.size.T}(標註)`);
+    } else {
+      quote.sheet.L = nt.size.L; quote.sheet.W = nt.size.W; quote.sheet.t = nt.size.T;
+      if (!quote.sheet.on) { quote.sheet.on = true; applied.push('板金啟用(依外形尺寸標註)'); }
+      if (anySurfaceSet) quote.surface.area = Math.max(0.01, Math.round(2 * nt.size.L * nt.size.W / 1e4) / 100);
+      applied.push(`外形尺寸 ${nt.size.L}×${nt.size.W}×${nt.size.T}(標註)`);
+    }
+  }
+  if (nt.material) {
+    const m = settings.materials.find(x => x.id === nt.material);
+    if (m) {
+      if (m.type === 'block') quote.cnc.matId = m.id;
+      else quote.sheet.matId = m.id;
+      applied.push('材質');
+    }
+  }
+  const procDone = [];
+  checkedSets.forEach(p => {
+    Object.keys(p.set).forEach(k => set(quote, k, p.set[k]));
+    procDone.push(p.label);
+  });
+  if (blockPart && !anySheetSet && quote.sheet.on) { quote.sheet.on = false; applied.push('板金關閉(塊材件)'); }
+  if (procDone.length) applied.push('製程 ' + procDone.length + ' 項');
+  if (auto) {
+    if (is3D && !quote.cnc.on) { quote.cnc.on = true; applied.push('CNC 啟用(3D 件)'); }
+    const autoSheet = anySheetSet || (d.kind === 'dxf' && !blockPart);
+    const autoCnc = anyCncSet || is3D;
+    let offN = 0;
+    if (!autoSheet && quote.sheet.on) { quote.sheet.on = false; offN++; }
+    if (!autoCnc && quote.cnc.on) { quote.cnc.on = false; offN++; }
+    if (!anyWeldSet && quote.weld.on) { quote.weld.on = false; offN++; }
+    if (!anySurfaceSet && quote.surface.on) { quote.surface.on = false; offN++; }
+    if (offN) applied.push('關閉未標註製程 ' + offN + ' 張');
+  }
+  if (nt.tol) { quote.cnc.tol = nt.tol; applied.push('公差等級'); }
+  if (nt.qty) { quote.qty = nt.qty; applied.push('數量 ' + nt.qty); }
+  else if (ov) { quote.qty = 1; applied.push('數量 1(批次基準)'); } // 套用批次列時與該列計價數量一致
+  if (nt.bends) { quote.sheet.bends = nt.bends; applied.push('折彎 ' + nt.bends + ' 刀'); }
+  if (nt.tol && nt.tol !== 'normal' && quote.cnc.on && num(quote.cnc.finishMin) === 0) {
+    quote.cnc.finishMin = nt.tol === 'high' ? 10 : 5;
+    applied.push('精修工時預填 ' + quote.cnc.finishMin + ' min(可調整)');
+  }
+  if (nt.partName && !quote.partName) quote.partName = nt.partName;
+  if (nt.partNo && !quote.partNo) quote.partNo = nt.partNo;
+  quote.inspect = (nt.dims || []).slice(0, 12);
+  if (quote.inspect.length) applied.push('檢驗重點 ' + quote.inspect.length + ' 項');
+  bindQuoteForm();
+  recalcAndSave();
+  drawPending = false;
+  const btn = $('#btnApplyDetect');
+  if (btn) btn.textContent = '重新套用勾選項目';
+  const msg = applied.join('、');
+  if (!msg) toast(auto ? '未偵測到可自動帶入的資訊,請手動填寫' : '無可套用項目');
+  else toast(auto ? '一鍵導入完成:' + msg + ',報價已更新' : '已套用:' + msg + ',請確認各製程參數');
+}
+
+/* ================= 多圖紙 PDF:逐頁分類批次報價 ================= */
+const TOL_SHORT = { normal:'一般', precision:'精密', high:'高精密' };
+function batchProcText(nt) {
+  return (nt.procs || []).filter(p => p.set).map(p => p.label.replace(/\(.*?\)/g, '')).join('、') || '—';
+}
+function renderMultiDetect(d) {
+  const rows = [];
+  const fileN = d.files ? d.files.length : 1;
+  rows.push(['圖紙', `${fileN > 1 ? fileN + ' 個圖檔 · ' : ''}共 ${d.pages.length} 張圖紙:已逐張自動識別 尺寸 / 材質 / 工藝 / 公差 / 工時 / 損耗 / 數量`]);
+  if (fileN > 1) rows.push(['檔案', esc(d.files.join('、').slice(0, 100)) + (d.files.join('、').length > 100 ? ' …' : '')]);
+  d.warnings.forEach(w => rows.push(['注意', `<span style="color:#b45309">${esc(w)}</span>`]));
+  $('#drawDetect').innerHTML = `<div class="detect-grid">${rows.map(([k, v]) => `<div class="detect-row"><span class="k">${k}</span><span>${v}</span></div>`).join('')}</div>
+    <div class="batch-wrap" id="batchArea"></div>
+    <div class="batch-actions">
+      <button type="button" class="btn primary" id="btnBatchQuote">批次報價(依圖紙)</button>
+      <button type="button" class="btn" id="btnBatchCsv" style="display:none">匯出 CSV</button>
+    </div>
+    <div class="muted" id="batchHint" style="margin-top:6px;font-size:12px">批次報價以預設工序參數計算(幾何需 DXF / 3D 或逐件微調);每列「套用」會把該頁分類帶入主報價表。</div>`;
+}
+function batchSizeText(pg, nt) {
+  const g = pg.geom;
+  if (pg.kind === 'dxf' && g) return `${fmt1(g.xLen)}×${fmt1(g.yLen)}`;
+  if ((pg.kind === 'stl' || pg.kind === 'step' || pg.kind === 'stp') && g) return `${fmt1(g.xLen)}×${fmt1(g.yLen)}×${fmt1(g.zLen)}`;
+  if (nt.size) return `${fmt1(nt.size.L)}×${fmt1(nt.size.W)}×${fmt1(nt.size.T)}`;
+  if (nt.size2) return `${fmt1(nt.size2.L)}×${fmt1(nt.size2.W)}`;
+  if (nt.sizeEst) return `≈${fmt1(nt.sizeEst.L)}×${fmt1(nt.sizeEst.W)}`;
+  return '—'; // PDF 文字層無結構化外形尺寸;Ø/R 標註另列於單張偵測
+}
+function runBatchQuote() {
+  const d = drawParsed;
+  if (!d || !d.pages || d.pages.length < 2) return;
+  batchRows = d.pages.map((pg, i) => {
+    const nt = pg.notes || {};
+    let mat = nt.material ? settings.materials.find(x => x.id === nt.material) : null;
+    const sets = (nt.procs || []).filter(p => p.set);
+    const hasCnc = sets.some(p => p.set['cnc.on']);
+    const hasSheet = sets.some(p => p.set['sheet.on']);
+    const hasWeld = sets.some(p => p.set['weld.on']);
+    const hasSurf = sets.some(p => p.set['surface.on']);
+    // 同頁多種表面處理時取「最後一項」,與套用(依序套用、後蓋前)保持一致
+    const surfPs = sets.filter(p => p.set['surface.procId']);
+    const surfP = surfPs.length ? surfPs[surfPs.length - 1] : null;
+    const geom = pg.geom;
+    const isDxf = pg.kind === 'dxf' && !!geom;
+    const is3D = (pg.kind === 'stl' || pg.kind === 'step' || pg.kind === 'stp') && !!geom;
+    const blockPart = !!(mat && mat.type === 'block');
+    const ok = !!(mat || sets.length || isDxf || is3D);
+    const qty = Math.max(1, nt.qty || 1);
+    let calc = null;
+    if (ok) {
+      const q = defaultQuote();
+      q.qty = qty;
+      if (mat) { if (blockPart) q.cnc.matId = mat.id; else q.sheet.matId = mat.id; }
+      q.cnc.on = blockPart || hasCnc;
+      q.sheet.on = hasSheet || (!!mat && !blockPart);
+      if (isDxf && !blockPart) {
+        q.sheet.on = true;
+        q.sheet.cutLen = Math.round(geom.cutLen);
+        q.sheet.L = Math.round(geom.xLen * 10) / 10;
+        q.sheet.W = Math.round(geom.yLen * 10) / 10;
+        q.sheet.holes = geom.holes;
+        if (hasSurf) q.surface.area = Math.max(0.01, Math.round(2 * geom.xLen * geom.yLen / 1e4) / 100); // 雙面估算
+      }
+      if (is3D) {
+        q.cnc.on = true;
+        if (geom.xLen > 0) q.cnc.L = Math.round(geom.xLen * 10) / 10;
+        if (geom.yLen > 0) q.cnc.W = Math.round(geom.yLen * 10) / 10;
+        if (geom.zLen > 0) q.cnc.H = Math.round(geom.zLen * 10) / 10;
+        if (pg.kind === 'stl') {
+          const stockCm3 = geom.xLen * geom.yLen * geom.zLen / 1000;
+          q.cnc.removeVol = Math.max(0, Math.round(stockCm3 - geom.volume / 1000));
+          q.surface.area = Math.max(0.01, Math.round(geom.area / 1e4) / 100);
+        }
+      }
+      if (nt.size) {
+        if (blockPart) { q.cnc.L = nt.size.L; q.cnc.W = nt.size.W; q.cnc.H = nt.size.T; }
+        else {
+          q.sheet.L = nt.size.L; q.sheet.W = nt.size.W; q.sheet.t = nt.size.T;
+          if (hasSurf) q.surface.area = Math.max(0.01, Math.round(2 * nt.size.L * nt.size.W / 1e4) / 100);
+        }
+      }
+      q.weld.on = hasWeld;
+      q.surface.on = hasSurf;
+      if (surfP) q.surface.procId = surfP.set['surface.procId'];
+      if (nt.tol) q.cnc.tol = nt.tol;
+      if (nt.tol && nt.tol !== 'normal' && q.cnc.on && num(q.cnc.finishMin) === 0) q.cnc.finishMin = nt.tol === 'high' ? 10 : 5; // 與套用一致:精修工時預填
+      if (nt.bends) q.sheet.bends = nt.bends;
+      calc = compute(q, null, qty);
+      if (!mat) {
+        const mid = q.sheet.on && !blockPart ? q.sheet.matId : q.cnc.matId;
+        mat = settings.materials.find(x => x.id === mid) || null;
+      }
+    }
+    return { page: i + 1, srcPage: pg.srcPage || (i + 1), file: pg.file || '', size: batchSizeText(pg, nt), nt, mat, ok, qty, calc,
+      proc: (sets.length ? batchProcText(nt) : (isDxf ? '板金(幾何)' : is3D ? 'CNC(3D 幾何)' : batchProcText(nt))) };
+  });
+  renderBatchRows();
+  recalc(); // 整份報價彙總同步至估價結果主卡
+}
+function renderBatchRows(silent) {
+  const area = $('#batchArea');
+  if (!area || !batchRows) return;
+  let okN = 0, sumQty = 0, totalPre = 0, totalWith = 0;
+  const trs = batchRows.map((r, i) => {
+    const nt = r.nt;
+    const tolTxt = nt.tol ? TOL_SHORT[nt.tol] : '—';
+    if (r.ok) { okN++; sumQty += r.qty; totalPre += r.calc.preTax; totalWith += r.calc.withTax; }
+    const applyBtn = r.ok ? `<button type="button" class="btn" data-pageapply="${i}">套用</button>` : '<span class="muted">—</span>';
+    const act = r.page === batchActivePage ? ' class="active"' : '';
+    const mins = r.ok && r.calc.timeMin != null ? `${fmt1(r.calc.timeMin)} 分` : '—';
+    const waste = r.ok && r.calc.wastePct != null ? `${r.calc.wastePct}%` : '—';
+    const noSize = !r.size || r.size === '—';
+    const dimNote = nt.dims && nt.dims.length ? `圖面檢驗重點:${nt.dims.join('、')}` : '';
+    const sizeTip = [
+      r.size && r.size[0] === '≈' ? '由圖面尺寸標註的最大兩值推估(≈),實際外形請以 DXF / 3D 確認' : '',
+      noSize ? ((nt.dims && nt.dims.length) ? `圖面標註:${nt.dims.join('、')}(非外形尺寸)` : 'PDF 文字層無外形尺寸;DXF / 3D 或「長×寬×厚」標註可自動帶入') : '',
+      (!noSize && dimNote) ? dimNote : ''
+    ].filter(Boolean).join(';');
+    return `<tr${act}>
+      <td class="num">${r.page}</td>
+      <td>${r.ok && r.mat ? esc(r.mat.name) : '<span class="muted">未辨識</span>'}</td>
+      <td class="num"${sizeTip ? ` title="${esc(sizeTip)}"` : ''}>${esc(r.size || '—')}</td>
+      <td class="bt-proc">${esc(r.proc || batchProcText(nt))}</td>
+      <td>${tolTxt}</td>
+      <td class="num">${mins}</td>
+      <td class="num">${waste}</td>
+      <td class="num">${r.qty}</td>
+      <td class="num">${r.ok ? fmt(r.calc.unitPre) : '—'}</td>
+      <td class="num">${r.ok ? fmt(r.calc.unitWith) : '—'}</td>
+      <td class="num">${r.ok ? fmt(r.calc.withTax) : '—'}</td>
+      <td>${applyBtn}</td>
+    </tr>`;
+  }).join('');
+  area.innerHTML = `<table class="batch-table">
+    <thead><tr><th class="num">頁</th><th>材質</th><th class="num">尺寸</th><th>工藝</th><th>公差</th><th class="num">工時</th><th class="num">損耗</th><th class="num">數量</th><th class="num">未稅價</th><th class="num">含稅價</th><th class="num">小計</th><th>操作</th></tr></thead>
+    <tbody>${trs}</tbody>
+    <tfoot>
+      <tr><td colspan="7">合計(可計價 ${okN} / ${batchRows.length} 張)</td><td class="num">${sumQty}</td><td class="num"></td><td class="num"></td><td class="num">${fmt(totalWith)}</td><td></td></tr>
+      <tr><td colspan="10" class="muted">未稅合計</td><td class="num">${fmt(totalPre)}</td><td></td></tr>
+    </tfoot>
+  </table>`;
+  const csvBtn = $('#btnBatchCsv');
+  if (csvBtn) csvBtn.style.display = '';
+  const hint = $('#batchHint');
+  if (hint) hint.innerHTML = batchActivePage
+    ? `主報價已同步第 ${batchActivePage} 張(右側估價結果);點其他列「套用」可切換。尺寸欄以 DXF / 3D 幾何或圖面「長×寬×厚」為準,「≈」為圖面標註最大兩值推估;工時為時間型製程合計,損耗依材料利用率換算。`
+    : '批次報價逐張圖紙計算;尺寸欄以 DXF / 3D 幾何或「長×寬×厚」標註為準,「≈」為推估值,每列「套用」會把該張圖紙分類帶入主報價表。';
+  if (!silent) toast(`批次報價完成:可計價 ${okN} / ${batchRows.length} 張,含稅合計 NT$ ${fmt(totalWith)}`);
+  renderBatchSummary();
+}
+/* 整份報價彙總:所有可計價圖紙的工藝成本、管理費、利潤、稅金(用於估價結果主卡與成本結構) */
+function batchAggregate() {
+  const all = batchRows || [];
+  const rows = all.filter(r => r.ok && r.calc);
+  if (!rows.length) return null;
+  const cats = {}, items = {};
+  let qty = 0, direct = 0, overhead = 0, profit = 0, preTax = 0, tax = 0, withTax = 0;
+  rows.forEach(r => {
+    const cc = r.calc;
+    qty += r.qty;
+    direct += cc.directBatch;
+    overhead += cc.overhead;
+    profit += cc.profit;
+    preTax += cc.preTax;
+    tax += cc.tax;
+    withTax += cc.withTax;
+    (cc.lines || []).forEach(l => {
+      if (!(l.batch > 0)) return;
+      cats[l.cat] = (cats[l.cat] || 0) + l.batch;
+      const key = l.cat + '|' + l.label;
+      if (!items[key]) items[key] = { v: 0, fixed: false };
+      items[key].v += l.batch;
+      if (l.fixed) items[key].fixed = true;
+    });
+  });
+  return {
+    rows: rows, pages: rows.length, totalPages: all.length, qty: qty,
+    direct: direct, overhead: overhead, profit: profit,
+    preTax: preTax, tax: tax, withTax: withTax,
+    marginPct: preTax > 0 ? profit / preTax * 100 : 0,
+    cats: cats, items: items
+  };
+}
+function renderBatchSummary() {
+  const box = $('#rBatchSummary');
+  if (!box) return;
+  const rows = batchRows || [];
+  const okRows = rows.filter(r => r.ok);
+  if (!okRows.length) { box.hidden = true; box.innerHTML = ''; return; }
+  const sumQty = okRows.reduce((s, r) => s + r.qty, 0);
+  const totalPre = okRows.reduce((s, r) => s + r.calc.preTax, 0);
+  const totalWith = okRows.reduce((s, r) => s + r.calc.withTax, 0);
+  const trs = rows.map(r => {
+    const cls = r.page === batchActivePage ? ' class="now"' : '';
+    const nt = r.nt || {};
+    const tolTxt = nt.tol ? TOL_SHORT[nt.tol] : '一般';
+    const line1 = `${esc(r.proc || batchProcText(nt))} · ${tolTxt}`;
+    const mins = r.ok && r.calc.timeMin != null ? `${fmt1(r.calc.timeMin)} 分` : '—';
+    const waste = r.ok && r.calc.wastePct != null ? `${r.calc.wastePct}%` : '—';
+    const line2 = `尺寸 ${esc(r.size || '—')} · 工時 ${mins} · 損耗 ${waste}`;
+    return `<tr${cls}>
+      <td class="num">${r.page}</td>
+      <td>${r.ok && r.mat ? esc(r.mat.name) : '<span class="muted">未辨識</span>'}<br><span class="muted">${line1}</span><br><span class="muted">${line2}</span></td>
+      <td class="num">${r.qty}</td>
+      <td class="num">${r.ok ? fmt(r.calc.unitWith) : '—'}</td>
+      <td class="num">${r.ok ? fmt(r.calc.withTax) : '—'}</td>
+    </tr>`;
+  }).join('');
+  box.hidden = false;
+  box.innerHTML = `<h3 class="bd-title">圖紙明細(一鍵導入 · ${okRows.length} / ${rows.length} 項可計價)</h3>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin:2px 0 6px">
+      <span class="muted" style="font-size:12px">含稅合計</span>
+      <b style="font-size:19px;color:var(--accent-2);font-variant-numeric:tabular-nums">NT$ ${fmt(totalWith)}</b>
+    </div>
+    <table class="bd-table">
+      <tr><th class="num">頁</th><th>材質 / 工藝</th><th class="num">數量</th><th class="num">含稅單價</th><th class="num">含稅小計</th></tr>
+      ${trs}
+      <tr class="sub"><td colspan="2">合計 ${okRows.length} 項</td><td class="num">${sumQty}</td><td class="num"></td><td class="num">${fmt(totalWith)}</td></tr>
+      <tr><td colspan="4" class="muted">未稅合計</td><td class="num">${fmt(totalPre)}</td></tr>
+    </table>
+    <div class="muted" style="margin-top:6px;font-size:12px">單價依每張圖紙數量以預設工序計算,含管理費、利潤與稅金;尺寸取自幾何或圖面標註(「≈」為圖面標註推估),工時為時間型製程合計,損耗依材料利用率;批次表的「套用」可切換下方主報價單件明細。</div>`;
+}
+function downloadBatchCsv() {
+  if (!batchRows) return;
+  const q = s => '"' + String(s == null ? '' : s).replace(/"/g, '""') + '"';
+  const head = ['檔案', '頁碼', '材質', '尺寸 (mm)', '工藝', '公差', '工時 (分)', '損耗 (%)', '檢驗重點', '數量', '未稅單價', '含稅單價', '含稅小計'];
+  const lines = batchRows.map(r => [r.file || '', r.page, r.ok && r.mat ? r.mat.name : '未辨識', r.size || '', r.proc || batchProcText(r.nt), r.nt.tol ? TOL_SHORT[r.nt.tol] : '',
+    r.ok && r.calc.timeMin != null ? Math.round(r.calc.timeMin * 10) / 10 : '', r.ok && r.calc.wastePct != null ? r.calc.wastePct : '',
+    (r.nt.dims && r.nt.dims.length) ? r.nt.dims.join('、') : '', r.qty,
+    r.ok ? Math.round(r.calc.unitPre) : '', r.ok ? Math.round(r.calc.unitWith) : '', r.ok ? Math.round(r.calc.withTax) : ''].map(q).join(','));
+  const totalWith = batchRows.filter(r => r.ok).reduce((s, r) => s + r.calc.withTax, 0);
+  lines.push(['', '', '', '', '', '', '', '', '', '', '', '含稅合計', Math.round(totalWith)].map(q).join(','));
+  const csv = '\uFEFF' + head.map(q).join(',') + '\n' + lines.join('\n');
+  const blob = new Blob([csv], { type:'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `多圖紙批次報價_${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+function readDrawingFile(f) {
+  return new Promise((res, rej) => {
+    const ext = (f.name.split('.').pop() || '').toLowerCase();
+    const rd = new FileReader();
+    rd.onload = () => res(rd.result);
+    rd.onerror = () => rej(new Error('檔案讀取失敗'));
+    if (ext === 'stl' || ext === 'pdf') rd.readAsArrayBuffer(f);
+    else rd.readAsText(f, 'utf-8');
+  });
+}
+
+$('#btnDraw').addEventListener('click', () => $('#drawFile').click());
+$('#drawFile').addEventListener('change', async e => {
+  const files = Array.from(e.target.files || []);
+  e.target.value = '';
+  if (!files.length) return;
+  batchRows = null;
+  batchActivePage = null;
+  drawPending = false;
+  renderBatchSummary();
+  const st = $('#drawStatus');
+  st.style.color = 'var(--muted)';
+  const parsed = [];
+  const errors = [];
+  for (let i = 0; i < files.length; i++) {
+    st.textContent = (files.length > 1 ? `解析中(${i + 1}/${files.length}):` : '解析中:') + files[i].name;
+    try {
+      parsed.push(await analyzeDrawing(files[i].name, await readDrawingFile(files[i])));
+    } catch (err) {
+      errors.push(`${files[i].name}:${err.message}`);
+    }
+  }
+  if (!parsed.length) {
+    drawParsed = null;
+    $('#drawDetect').innerHTML = '';
+    st.textContent = '✕ ' + (errors.join(';') || '解析失敗');
+    st.style.color = 'var(--bad)';
+    return;
+  }
+  try {
+    if (parsed.length === 1 && !(parsed[0].pages && parsed[0].pages.length > 1)) {
+      drawParsed = parsed[0]; // 單一圖檔單張圖紙:維持原有單圖流程
+    } else {
+      // 多檔 / 多頁:展開為全域連續頁序,每張圖紙一列
+      const pages = [];
+      const warnings = [];
+      parsed.forEach(d => {
+        if (d.pages && d.pages.length > 1) {
+          d.pages.forEach(p => pages.push({ kind: d.kind, file: d.name, srcPage: p.page, page: pages.length + 1, texts: p.texts, notes: p.notes, geom: null }));
+          warnings.push(`${d.name}:${d.pages.length} 張圖紙(逐頁展開)`);
+        } else {
+          pages.push({ kind: d.kind, file: d.name, srcPage: 1, page: pages.length + 1, texts: d.texts, notes: d.notes, geom: d.geom });
+          warnings.push(`${d.name}:單張圖紙`);
+        }
+      });
+      if (errors.length) warnings.push('略過:' + errors.join(';'));
+      drawParsed = {
+        kind: 'multi', multi: true,
+        name: parsed.length > 1 ? `${parsed.length} 個圖檔` : parsed[0].name,
+        files: parsed.map(d => d.name),
+        pages, warnings, texts: [], geom: null, notes: null
+      };
+    }
+    renderDetect(drawParsed);
+    drawPending = true; // 尚未反映到主報價(手動模式或待報價試算)
+    const np = drawParsed.pages ? drawParsed.pages.length : 1;
+    st.textContent = (errors.length ? '⚠ ' : '✓ ') + (files.length > 1 ? `${files.length} 個圖檔` : files[0].name) + (np > 1 ? ` · 共 ${np} 張圖紙` : '');
+    st.style.color = errors.length ? '#b45309' : 'var(--ok)';
+    if (settings.autoApplyDraw !== false) applyDrawing(true);
+    else toast(np > 1
+      ? '多圖紙解析完成:請按「批次報價(依圖紙)」或右上「報價試算」'
+      : '圖面解析完成:按右上「報價試算」或下方「套用勾選項目」完成報價');
+  } catch (err) {
+    drawParsed = null;
+    $('#drawDetect').innerHTML = '';
+    st.textContent = '✕ ' + err.message;
+    st.style.color = 'var(--bad)';
+  }
+});
+
+$('#drawDetect').addEventListener('click', e => {
+  if (e.target.closest('#btnApplyDetect')) { applyDrawing(); return; }
+  if (e.target.closest('#btnBatchQuote')) { runBatchQuote(); return; }
+  if (e.target.closest('#btnBatchCsv')) { downloadBatchCsv(); return; }
+  const pa = e.target.closest('[data-pageapply]');
+  if (pa && drawParsed && drawParsed.pages && drawParsed.pages[+pa.dataset.pageapply]) {
+    const idx = +pa.dataset.pageapply;
+    batchActivePage = idx + 1; // 先記錄,套用觸發的 recalc 才能標對「目前套用」張次
+    applyDrawing(false, drawParsed.pages[idx]);
+    renderBatchRows(true);
+  }
+});
+
+$('#autoApplyDraw').addEventListener('change', e => {
+  settings.autoApplyDraw = e.target.checked;
+  saveLS(LS.settings, settings);
+  toast(e.target.checked ? '已開啟:匯入圖紙後自動套用並報價' : '已關閉:匯入後僅解析,需手動套用');
+});
+
+/* ================= buttons ================= */
+$('#btnSave').addEventListener('click', saveQuoteToHistory);
+$('#btnPrint').addEventListener('click', () => { buildPrint(); window.print(); });
+$('#btnExample').addEventListener('click', loadExample);
+$('#btnClear').addEventListener('click', () => {
+  if (!confirm('確定清空目前的報價內容?')) return;
+  quote = defaultQuote();
+  bindQuoteForm();
+  recalcAndSave();
+});
+
+/* 一鍵清空:匯入資料 + 本機所有數據(設定/報價/紀錄/備份)恢復預設 */
+$('#btnResetAll').addEventListener('click', () => {
+  if (!confirm('一鍵清空:將清除目前報價、匯入的圖紙與批次結果、報價紀錄、費率與材料自訂、自動備份,全部恢復預設,且無法復原。確定要清空?')) return;
+  // 匯入狀態
+  drawParsed = null;
+  drawPending = false;
+  batchRows = null;
+  batchActivePage = null;
+  const dd = $('#drawDetect'); if (dd) dd.innerHTML = '';
+  const st = $('#drawStatus');
+  if (st) { st.textContent = '可一次選多個圖檔:PDF 多圖紙逐頁展開,或混合 DXF / 3D;自動識別尺寸、材質、工藝、公差、工時、損耗、數量'; st.style.color = ''; }
+  const df = $('#drawFile'); if (df) df.value = '';
+  const xf = $('#dxfFile'); if (xf) xf.value = '';
+  const xs = $('#dxfStatus');
+  if (xs) { xs.textContent = '尚未載入'; xs.style.color = ''; xs.title = ''; }
+  // 本機數據(設定、報價、紀錄、備份、快照)
+  Object.values(LS).forEach(k => localStorage.removeItem(k));
+  settings = deep(DEFAULT_SETTINGS);
+  history = [];
+  quote = emptyQuote();
+  try { localStorage.setItem(LS.quote, JSON.stringify(quote)); } catch (e) {} // 保留空白報價狀態,重新載入仍為空白
+  // 重建 UI
+  renderRates();
+  renderMaterials();
+  renderSurfaceTable();
+  $('#companyInput').value = '';
+  const vd = document.querySelector('[data-s="validDays"]'); if (vd) vd.value = '';
+  const tm = document.querySelector('[data-s="terms"]'); if (tm) tm.value = '';
+  $('#autoApplyDraw').checked = settings.autoApplyDraw !== false;
+  bindQuoteForm();
+  recalc();
+  renderHistory();
+  updateSnapInfo();
+  switchTab('quote');
+  toast('已一鍵清空:報價、案件資訊、匯入圖紙與批次結果、紀錄、自訂費率全部清除');
+});
+
+function saveQuoteToHistory() {
+  const c = compute();
+  const entry = {
+    id: Date.now(),
+    ts: new Date().toISOString(),
+    customer: quote.customer || '',
+    partName: quote.partName || '',
+    partNo: quote.partNo || '',
+    qty: c.qty,
+    unitPre: c.unitPre,
+    unitWith: c.unitWith,
+    totalPre: c.preTax,
+    totalWith: c.withTax,
+    status: 'pending',
+    reason: '',
+    quote: deep(quote)
+  };
+  history.unshift(entry);
+  if (history.length > 300) history = history.slice(0, 300);
+  saveLS(LS.history, history);
+  renderHistory();
+  toast('已儲存至報價紀錄');
+}
+
+function loadExample() {
+  quote = mergeQuote({
+    customer:'範例客戶 - 自動化設備廠', quoteNo:'Q-' + new Date().getFullYear() + '-001',
+    partName:'控制箱底板', partNo:'BRK-1042', qty:50,
+    tierStr:'10,50,100,300',
+    note:'含運送(桃園);交期 14 工作天;報價有效期 30 天。',
+    otf:{ die:12000, jig:3500, prog:0, sample:800, mode:'amortize' },
+    sheet:{ on:true, matId:'spcc', t:1.5, L:400, W:300, method:'laser', cutLen:4200, holes:0, bends:6, setupMin:10 },
+    cnc:{ on:false },
+    weld:{ on:true, weldLen:800, rivets:24, fixtureMin:30 },
+    surface:{ on:true, procId:'powder', area:0.35 },
+    purchase:{ on:true, items:[{ name:'接地端子', qty:4, price:12 }] },
+    assembly:{ on:true, minutes:25, setupMin:10 }
+  });
+  bindQuoteForm();
+  drawPending = false;
+  recalcAndSave();
+  toast('已載入範例報價');
+}
+
+/* ================= tabs ================= */
+$$('.tabbtn').forEach(b => b.addEventListener('click', () => {
+  switchTab(b.dataset.tab);
+  if (b.dataset.tab === 'quote') flushPendingQuote();
+}));
+// 按右上「報價試算」:若圖紙已匯入但尚未反映到主報價,自動完成報價試算
+function flushPendingQuote() {
+  if (!drawPending || !drawParsed) return;
+  const d = drawParsed;
+  if (d.pages && d.pages.length > 1) {
+    if (!batchRows) runBatchQuote(); else renderBatchRows(true);
+    const first = (batchRows || []).find(r => r.ok);
+    if (first) {
+      batchActivePage = first.page;
+      applyDrawing(false, d.pages[first.page - 1]);
+      renderBatchRows(true);
+      const okRows = batchRows.filter(r => r.ok);
+      const totalWith = okRows.reduce((s, r) => s + r.calc.withTax, 0);
+      toast(`已依圖紙完成報價試算:主報價載入第 ${first.page} 張;批次 ${okRows.length}/${batchRows.length} 張,含稅合計 NT$ ${fmt(totalWith)},明細(尺寸/工藝/公差/工時/損耗/數量)已列於估價結果`);
+    } else {
+      drawPending = false;
+      toast('圖紙未辨識出可計價項目,請確認 PDF 文字層或手動填寫');
+    }
+  } else {
+    applyDrawing(false);
+    toast('已依圖紙完成報價試算,結果與單項明細顯示於「估價結果」');
+  }
+}
+function switchTab(name) {
+  $$('.tabbtn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  ['quote','settings','history'].forEach(t => { $('#tab-' + t).hidden = t !== name; });
+  if (name === 'history') renderHistory();
+  window.scrollTo({ top: 0 });
+}
+
+/* ================= settings ================= */
+const RATE_SCHEMA = [
+  { title:'板金', items:[
+    { k:'laserPerM', label:'光纖雷射切割', unit:'元/m' },
+    { k:'nctPerM', label:'NCT 切割', unit:'元/m' },
+    { k:'nctPerHole', label:'NCT 沖孔', unit:'元/孔' },
+    { k:'bendPerMin', label:'折彎機', unit:'元/min' },
+    { k:'bendMinPerBend', label:'折彎時間', unit:'min/刀' },
+    { k:'sheetSetupPerMin', label:'調機 / 換模費率', unit:'元/min' }
+  ]},
+  { title:'CNC', items:[
+    { k:'millPerMin', label:'銑床', unit:'元/min' },
+    { k:'lathePerMin', label:'車床', unit:'元/min' },
+    { k:'millMrr', label:'銑削移除率 (鋼)', unit:'cm³/min' },
+    { k:'latheMrr', label:'車削移除率 (鋼)', unit:'cm³/min' }
+  ]},
+  { title:'焊接 / 鉚接', items:[
+    { k:'weldPerMin', label:'焊接', unit:'元/min' },
+    { k:'weldSpeed', label:'焊接速度', unit:'mm/min' },
+    { k:'weldFillerPerM', label:'焊材', unit:'元/m' },
+    { k:'rivetPerMin', label:'鉚接', unit:'元/min' },
+    { k:'rivetMinPerPoint', label:'每鉚點時間', unit:'min' },
+    { k:'rivetPcsPrice', label:'鉚釘單價', unit:'元/顆' }
+  ]},
+  { title:'組裝 / 管銷', items:[
+    { k:'assemblyPerMin', label:'組裝人工', unit:'元/min' },
+    { k:'overheadPct', label:'管理費', unit:'%' },
+    { k:'profitPct', label:'利潤', unit:'%' },
+    { k:'taxPct', label:'營業稅', unit:'%' }
+  ]},
+  { title:'校正', items:[
+    { k:'timeFactor', label:'製程工時係數', unit:'×' }
+  ]}
+];
+
+function renderRates() {
+  $('#ratesGrid').innerHTML = RATE_SCHEMA.map(g => `
+    <div class="rate-group">
+      <h4>${g.title}</h4>
+      <div class="grid tight">
+        ${g.items.map(it => `
+          <label class="field"><span>${it.label} (${it.unit})</span>
+            <input type="number" step="any" data-s="rates.${it.k}" value="${nn(settings.rates[it.k], '')}">
+          </label>`).join('')}
+      </div>
+    </div>`).join('');
+}
+
+function renderMaterials() {
+  $('#materialsBody').innerHTML = settings.materials.map(m => `
+    <tr>
+      <td><input type="text" data-mid="${m.id}" data-mf="name" value="${esc(m.name)}"></td>
+      <td><select data-mid="${m.id}" data-mf="type">
+        <option value="sheet"${m.type === 'sheet' ? ' selected' : ''}>板 / 片材</option>
+        <option value="block"${m.type === 'block' ? ' selected' : ''}>塊材</option>
+      </select></td>
+      <td><input type="number" step="any" data-mid="${m.id}" data-mf="density" value="${m.density}"></td>
+      <td><input type="number" step="any" data-mid="${m.id}" data-mf="pricePerKg" value="${m.pricePerKg}"></td>
+      <td><input type="number" step="any" data-mid="${m.id}" data-mf="util" value="${m.util}"></td>
+      <td class="r"><button type="button" class="mini danger" data-mdel="${m.id}">刪除</button></td>
+    </tr>`).join('');
+}
+
+function renderSurfaceTable() {
+  $('#surfaceBody').innerHTML = settings.surface.map(p => `
+    <tr>
+      <td><input type="text" data-sid="${p.id}" data-sf="name" value="${esc(p.name)}"></td>
+      <td><input type="number" step="any" data-sid="${p.id}" data-sf="pricePerM2" value="${p.pricePerM2}"></td>
+      <td><input type="number" step="any" data-sid="${p.id}" data-sf="minCharge" value="${p.minCharge}"></td>
+      <td class="r"><button type="button" class="mini danger" data-sdel="${p.id}">刪除</button></td>
+    </tr>`).join('');
+}
+
+$('#tab-settings').addEventListener('input', onSettingsInput);
+$('#tab-settings').addEventListener('change', onSettingsInput);
+
+function onSettingsInput(e) {
+  const t = e.target;
+  if (t.dataset.s) {
+    const v = t.type === 'number' ? (t.value === '' ? '' : num(t.value)) : t.value;
+    set(settings, t.dataset.s, v);
+    saveLS(LS.settings, settings);
+    refreshSelects();
+    recalc();
+  } else if (t.dataset.mf) {
+    const m = settings.materials.find(x => x.id === t.dataset.mid);
+    if (!m) return;
+    const f = t.dataset.mf;
+    if (f === 'type' || f === 'name') m[f] = t.value;
+    else m[f] = num(t.value);
+    saveLS(LS.settings, settings);
+    refreshSelects();
+    recalc();
+  } else if (t.dataset.sf) {
+    const p = settings.surface.find(x => x.id === t.dataset.sid);
+    if (!p) return;
+    const f = t.dataset.sf;
+    if (f === 'name') p[f] = t.value;
+    else p[f] = num(t.value);
+    saveLS(LS.settings, settings);
+    refreshSelects();
+    recalc();
+  }
+}
+
+$('#materialsBody').addEventListener('click', e => {
+  const b = e.target.closest('[data-mdel]');
+  if (!b) return;
+  if (!confirm('刪除這個材料?')) return;
+  settings.materials = settings.materials.filter(x => x.id !== b.dataset.mdel);
+  saveLS(LS.settings, settings);
+  renderMaterials();
+  refreshSelects();
+  recalc();
+});
+
+$('#surfaceBody').addEventListener('click', e => {
+  const b = e.target.closest('[data-sdel]');
+  if (!b) return;
+  if (!confirm('刪除這個工藝?')) return;
+  settings.surface = settings.surface.filter(x => x.id !== b.dataset.sdel);
+  saveLS(LS.settings, settings);
+  renderSurfaceTable();
+  refreshSelects();
+  recalc();
+});
+
+$('#btnAddMat').addEventListener('click', () => {
+  settings.materials.push({ id:'m' + Date.now(), name:'新材料', type:'sheet', density:7.85, pricePerKg:35, util:80 });
+  saveLS(LS.settings, settings);
+  renderMaterials();
+  refreshSelects();
+  recalc();
+});
+
+$('#btnAddSurf').addEventListener('click', () => {
+  settings.surface.push({ id:'s' + Date.now(), name:'新工藝', pricePerM2:400, minCharge:250 });
+  saveLS(LS.settings, settings);
+  renderSurfaceTable();
+  refreshSelects();
+  recalc();
+});
+
+$('#btnResetSettings').addEventListener('click', () => {
+  if (!confirm('恢復所有費率、材料與表面處理為預設值?')) return;
+  settings = deep(DEFAULT_SETTINGS);
+  saveLS(LS.settings, settings);
+  renderRates();
+  renderMaterials();
+  renderSurfaceTable();
+  $('#companyInput').value = '';
+  refreshSelects();
+  recalc();
+  toast('已恢復預設值');
+});
+
+/* ================= history ================= */
+function diffHtml(h) {
+  const a = h.actualPre;
+  if (a == null || a === '') return '<span class="muted">—</span>';
+  const est = num(h.unitPre);
+  if (!est) return '<span class="muted">—</span>';
+  const p = (num(a) - est) / est * 100;
+  return `<span class="diff ${p >= 0 ? 'pos' : 'neg'}">${p >= 0 ? '+' : '−'}${fmt1(Math.abs(p))}%</span>`;
+}
+
+const STATUS_OPTS = [
+  { v:'pending', t:'待回覆' },
+  { v:'won', t:'成交' },
+  { v:'lost', t:'未成交' }
+];
+const REASON_OPTS = [
+  { v:'', t:'原因…' },
+  { v:'price', t:'價格過高' },
+  { v:'lead', t:'交期不符' },
+  { v:'tech', t:'技術 / 品質' },
+  { v:'other', t:'其他' }
+];
+function reasonLabel(v) {
+  const r = REASON_OPTS.find(x => x.v === v && x.v);
+  return r ? r.t : '';
+}
+
+function histStatus(h) {
+  return h.status === 'won' || h.status === 'lost' ? h.status : 'pending';
+}
+
+function renderHistory() {
+  const tb = $('#historyBody');
+  const empty = $('#historyEmpty');
+  const table = $('#historyTable');
+  updateCalibSummary();
+  renderHistStats();
+  if (!history.length) { tb.innerHTML = ''; empty.hidden = false; table.hidden = true; return; }
+  empty.hidden = true; table.hidden = false;
+  tb.innerHTML = history.map(h => {
+    const st = histStatus(h);
+    return `
+    <tr>
+      <td>${fmtDateTime(h.ts)}</td>
+      <td>${esc(h.customer || '—')}</td>
+      <td>${esc(h.partName || '—')}<span class="muted"> ${esc(h.partNo || '')}</span></td>
+      <td class="num">${h.qty}</td>
+      <td class="num">${fmt(h.unitPre)}</td>
+      <td><input type="number" class="act-input" data-act="${h.id}" min="0" step="any" placeholder="未填" value="${nn(h.actualPre, '')}"></td>
+      <td class="num" id="diff-${h.id}">${diffHtml(h)}</td>
+      <td>
+        <select class="act-input stat-sel" data-st="${h.id}">
+          ${STATUS_OPTS.map(o => `<option value="${o.v}"${st === o.v ? ' selected' : ''}>${o.t}</option>`).join('')}
+        </select>
+        ${st === 'lost' ? `<select class="act-input stat-sel" data-rsn="${h.id}" style="margin-top:4px">
+          ${REASON_OPTS.map(o => `<option value="${o.v}"${(h.reason || '') === o.v ? ' selected' : ''}>${o.t}</option>`).join('')}
+        </select>` : ''}
+      </td>
+      <td style="text-align:right;white-space:nowrap">
+        <button type="button" class="mini" data-load="${h.id}">載入</button>
+        <button type="button" class="mini danger" data-hdel="${h.id}">刪除</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+/* 成交概況統計 */
+function renderHistStats() {
+  const box = $('#histStats');
+  const tag = $('#statsTag');
+  if (!box) return;
+  if (!history.length) {
+    tag.textContent = '';
+    box.innerHTML = '<p class="hint" style="margin:0">尚無資料。</p>';
+    return;
+  }
+  const n = history.length;
+  const won = history.filter(h => histStatus(h) === 'won').length;
+  const lost = history.filter(h => histStatus(h) === 'lost').length;
+  const pending = n - won - lost;
+  const decided = won + lost;
+  const winRate = decided ? won / decided * 100 : null;
+
+  // 平均成交價差:有填實際成交價的紀錄
+  const diffs = history.map(h => {
+    if (h.actualPre == null || h.actualPre === '' || !(num(h.unitPre) > 0)) return null;
+    return (num(h.actualPre) - num(h.unitPre)) / num(h.unitPre) * 100;
+  }).filter(v => v != null);
+  const avgDiff = diffs.length ? diffs.reduce((a, b) => a + b, 0) / diffs.length : null;
+
+  // 未成交原因分布
+  const reasonCount = {};
+  history.forEach(h => {
+    if (histStatus(h) !== 'lost') return;
+    const r = h.reason || 'other';
+    reasonCount[r] = (reasonCount[r] || 0) + 1;
+  });
+  const reasonRows = REASON_OPTS.filter(o => o.v && reasonCount[o.v]).map(o => {
+    const c0 = reasonCount[o.v], pct = lost ? c0 / lost * 100 : 0;
+    return `<div style="display:flex;align-items:center;gap:8px;margin:4px 0;font-size:12px">
+      <span style="width:66px;color:var(--muted)">${o.t}</span>
+      <span style="flex:1;background:#eef2f6;border-radius:99px;height:8px;overflow:hidden">
+        <span style="display:block;height:100%;width:${pct.toFixed(1)}%;background:${o.v === 'price' ? 'var(--bad)' : 'var(--accent)'};border-radius:99px"></span>
+      </span>
+      <span style="width:44px;text-align:right;font-variant-numeric:tabular-nums">${c0} 筆</span>
+    </div>`;
+  }).join('');
+
+  tag.textContent = `共 ${n} 筆`;
+  box.innerHTML = `
+    <div class="stat-row">
+      <div class="stat"><b>${n}</b><span>報價筆數</span></div>
+      <div class="stat ok"><b>${won}</b><span>成交</span></div>
+      <div class="stat"><b>${pending}</b><span>待回覆</span></div>
+      <div class="stat bad"><b>${lost}</b><span>未成交</span></div>
+      <div class="stat"><b>${winRate == null ? '—' : fmt1(winRate) + '%'}</b><span>成交率(已結案)</span></div>
+      <div class="stat"><b>${avgDiff == null ? '—' : (avgDiff >= 0 ? '+' : '−') + fmt1(Math.abs(avgDiff)) + '%'}</b><span>平均成交價差 (${diffs.length} 筆)</span></div>
+    </div>
+    ${reasonRows ? `<div class="reason-bars"><div class="hint" style="margin:2px 0 4px">未成交原因分布</div>${reasonRows}</div>` : ''}`;
+}
+
+/* 以成交價校正工時係數 */
+function calibration() {
+  const rows = [];
+  const K = (1 + num(settings.rates.overheadPct) / 100) * (1 + num(settings.rates.profitPct) / 100);
+  history.forEach(h => {
+    const a = h.actualPre;
+    if (a == null || a === '' || !(num(a) > 0) || !h.quote) return;
+    let c1;
+    try { c1 = compute(mergeQuote(deep(h.quote)), 1); } catch (e) { return; }
+    const timePer = c1.lines.reduce((s, l) => s + (l.time ? l.per : 0), 0);
+    if (!(timePer > 0.0001) || !(K > 0)) return;
+    const f = (num(a) / K - (c1.directPer - timePer)) / timePer;
+    rows.push({ id: h.id, f: Math.min(3, Math.max(0.3, f)) });
+  });
+  if (!rows.length) return null;
+  const fs = rows.map(r => r.f).sort((x, y) => x - y);
+  const mid = fs.length % 2 ? fs[(fs.length - 1) / 2] : (fs[fs.length / 2 - 1] + fs[fs.length / 2]) / 2;
+  return { n: rows.length, median: Math.round(mid * 100) / 100 };
+}
+
+function updateCalibSummary() {
+  const box = $('#calibSummary');
+  const tag = $('#calibTag');
+  if (!box) return;
+  const cur = num(settings.rates.timeFactor, 1) || 1;
+  tag.textContent = `目前係數 ${cur}×`;
+  const r = calibration();
+  if (!r) {
+    box.innerHTML = `<p class="hint" style="margin:0">尚無可校正的資料。在紀錄表的「實際成交單價」欄填入成交價(未稅),至少一筆且該報價含時間型成本,即可計算建議係數。</p>`;
+    return;
+  }
+  const dir = r.median > cur + 0.01 ? '上調' : r.median < cur - 0.01 ? '下調' : '持平';
+  const applied = Math.abs(r.median - cur) < 0.005;
+  box.innerHTML = `
+    <div class="calib-row">
+      <div>
+        <div class="calib-num">建議係數 <b>${r.median}×</b> <span class="muted">(${dir} · 依 ${r.n} 筆成交資料取中位數)</span></div>
+        <div class="hint" style="margin:4px 0 0">目前係數 ${cur}×。套用後,時間型成本將乘上 ${r.median}×,材料與外購價不變。</div>
+      </div>
+      <button type="button" class="btn primary" id="btnApplyCalib"${applied ? ' disabled' : ''}>${applied ? '已套用' : '套用建議係數'}</button>
+    </div>`;
+}
+
+$('#calibSummary').addEventListener('click', e => {
+  if (!e.target.closest('#btnApplyCalib')) return;
+  const r = calibration();
+  if (!r) return;
+  settings.rates.timeFactor = r.median;
+  saveLS(LS.settings, settings);
+  renderRates();
+  recalc();
+  renderHistory();
+  toast(`已套用工時係數 ${r.median}×`);
+});
+
+$('#historyBody').addEventListener('input', e => {
+  const t = e.target.closest('[data-act]');
+  if (!t) return;
+  const h = history.find(x => String(x.id) === t.dataset.act);
+  if (!h) return;
+  h.actualPre = t.value === '' ? null : num(t.value);
+  saveLS(LS.history, history);
+  const cell = document.getElementById('diff-' + h.id);
+  if (cell) cell.innerHTML = diffHtml(h);
+  updateCalibSummary();
+});
+
+$('#historyBody').addEventListener('change', e => {
+  const st = e.target.closest('[data-st]');
+  const rs = e.target.closest('[data-rsn]');
+  if (st) {
+    const h = history.find(x => String(x.id) === st.dataset.st);
+    if (!h) return;
+    h.status = st.value;
+    if (h.status !== 'lost') h.reason = '';
+    saveLS(LS.history, history);
+    renderHistory();
+  } else if (rs) {
+    const h = history.find(x => String(x.id) === rs.dataset.rsn);
+    if (!h) return;
+    h.reason = rs.value;
+    saveLS(LS.history, history);
+    renderHistStats();
+  }
+});
+
+$('#historyBody').addEventListener('click', e => {
+  const ld = e.target.closest('[data-load]');
+  const dl = e.target.closest('[data-hdel]');
+  if (ld) {
+    const h = history.find(x => String(x.id) === ld.dataset.load);
+    if (h) {
+      quote = mergeQuote(deep(h.quote));
+      bindQuoteForm();
+      drawPending = false;
+      recalcAndSave();
+      switchTab('quote');
+      toast('已載入報價');
+    }
+  } else if (dl) {
+    if (!confirm('刪除這筆紀錄?')) return;
+    history = history.filter(x => String(x.id) !== dl.dataset.hdel);
+    saveLS(LS.history, history);
+    renderHistory();
+  }
+});
+
+$('#btnExportCsv').addEventListener('click', () => {
+  if (!history.length) { toast('尚無紀錄可匯出'); return; }
+  const q = v => `"${String(nn(v, '')).replace(/"/g, '""')}"`;
+  const head = ['日期','客戶','報價單號','品名','圖號','數量','未稅單價','含稅單價','未稅總價','含稅總價','實際成交單價(未稅)','差異%','狀態','未成交原因'];
+  const rows = history.map(h => {
+    let diff = '';
+    if (h.actualPre != null && h.actualPre !== '' && num(h.unitPre)) diff = Math.round((num(h.actualPre) - num(h.unitPre)) / num(h.unitPre) * 1000) / 10;
+    const st = histStatus(h);
+    return [
+      h.ts ? new Date(h.ts).toLocaleString('zh-TW') : '',
+      h.customer, h.quote && h.quote.quoteNo || '', h.partName, h.partNo,
+      h.qty, Math.round(num(h.unitPre)), Math.round(num(h.unitWith)),
+      Math.round(num(h.totalPre)), Math.round(num(h.totalWith)),
+      h.actualPre == null || h.actualPre === '' ? '' : Math.round(num(h.actualPre)), diff,
+      st === 'won' ? '成交' : st === 'lost' ? '未成交' : '待回覆',
+      st === 'lost' ? reasonLabel(h.reason || 'other') : ''
+    ].map(q).join(',');
+  });
+  const csv = '\uFEFF' + head.map(q).join(',') + '\n' + rows.join('\n');
+  const blob = new Blob([csv], { type:'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `報價紀錄_${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+
+/* ================= print / copy ================= */
+function catTotal(c, cat) {
+  return c.lines.filter(l => l.cat === cat).reduce((a, l) => a + l.batch, 0);
+}
+
+function buildSummaryText() {
+  const c = compute();
+  const L = [];
+  L.push(settings.company ? `【報價摘要】${settings.company}` : '【報價摘要】');
+  L.push(`客戶:${quote.customer || '—'}`);
+  L.push(`品名:${quote.partName || '—'}${quote.partNo ? `(圖號 ${quote.partNo})` : ''}`);
+  L.push(`數量:${c.qty} 件`);
+  L.push(`未稅單價:NT$ ${fmt(c.unitPre)} / 含稅單價:NT$ ${fmt(c.unitWith)}`);
+  L.push(`未稅總價:NT$ ${fmt(c.preTax)} / 含稅總價:NT$ ${fmt(c.withTax)}`);
+  const agg = batchAggregate();
+  if (agg) {
+    L.push(`【整份報價】可計價 ${agg.pages}/${agg.totalPages} 張、共 ${agg.qty} 件:未稅合計 NT$ ${fmt(agg.preTax)} / 含稅合計 NT$ ${fmt(agg.withTax)}`);
+    const ar = (batchRows || []).find(r => r.page === batchActivePage && r.ok);
+    if (ar) L.push(`目前套用:第 ${ar.page} 張(單件含稅 NT$ ${fmt(ar.calc.unitWith)})`);
+  }
+  const tiers = tierData();
+  if (tiers.length > 1) L.push('階梯未稅單價:' + tiers.slice(0, 6).map(t => `${fmt(t.q)}件 NT$ ${fmt(t.unitPre)}`).join(' / '));
+  if (c.otfMode === 'separate' && c.otfTotal > 0) L.push(`一次性費用:NT$ ${fmt(c.otfTotal)}(另計)`);
+  if (quote.note) L.push('備註:' + quote.note.replace(/\r?\n/g, ' / '));
+  L.push(`有效期限:報價日起 ${num(settings.validDays, 30)} 天(${todayStr()})`);
+  return L.join('\n');
+}
+
+function legacyCopy(t) {
+  const ta = document.createElement('textarea');
+  ta.value = t;
+  ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+  document.body.appendChild(ta);
+  ta.focus(); ta.select();
+  const ok = document.execCommand('copy');
+  document.body.removeChild(ta);
+  if (!ok) throw new Error('copy failed');
+}
+
+function buildPrint() {
+  const c = compute();
+  const s = settings;
+
+  let rows = '';
+  CATS.forEach(g => {
+    const v = catTotal(c, g);
+    if (v > 0) rows += `<tr><td>${g}</td><td class="r">${fmt(v)}</td></tr>`;
+  });
+  rows += `<tr><td>管理費 (${num(s.rates.overheadPct)}%)</td><td class="r">${fmt(c.overhead)}</td></tr>`;
+  rows += `<tr><td>利潤 (${num(s.rates.profitPct)}%)</td><td class="r">${fmt(c.profit)}</td></tr>`;
+  rows += `<tr class="sub"><td>未稅總價</td><td class="r">${fmt(c.preTax)}</td></tr>`;
+  rows += `<tr><td>營業稅 (${num(s.rates.taxPct)}%)</td><td class="r">${fmt(c.tax)}</td></tr>`;
+  rows += `<tr class="grand"><td>含稅總價</td><td class="r">${fmt(c.withTax)}</td></tr>`;
+
+  const tiers = tierData();
+  let tierBlock = '';
+  if (tiers.length > 1) {
+    tierBlock = `<table class="p-cost" style="margin-top:10px">
+      <thead><tr><th>數量階梯</th><th class="r">未稅單價</th><th class="r">含稅單價</th><th class="r">含稅總價</th></tr></thead>
+      <tbody>${tiers.map(t => `<tr><td>${fmt(t.q)} 件</td><td class="r">${fmt(t.unitPre)}</td><td class="r">${fmt(t.unitWith)}</td><td class="r">${fmt(t.totalWith)}</td></tr>`).join('')}</tbody>
+    </table>`;
+  }
+
+  let otfBlock = '';
+  if (c.otfMode === 'separate' && c.otfTotal > 0) {
+    const parts = [];
+    if (num(quote.otf.die) > 0) parts.push(`模具 ${fmt(quote.otf.die)}`);
+    if (num(quote.otf.jig) > 0) parts.push(`治具 ${fmt(quote.otf.jig)}`);
+    if (num(quote.otf.prog) > 0) parts.push(`程式 ${fmt(quote.otf.prog)}`);
+    if (num(quote.otf.sample) > 0) parts.push(`樣品 ${fmt(quote.otf.sample)}`);
+    otfBlock = `<div class="p-note" style="min-height:0"><b>一次性費用(另計,未含上方單價):</b>${parts.join(' · ')},合計 NT$ ${fmt(c.otfTotal)}(未稅)</div>`;
+  }
+
+  const terms = (s.terms || '').trim();
+  const termsBlock = terms ? `<div class="p-terms"><b>報價條款:</b><br>${esc(terms).replace(/\n/g, '<br>')}</div>` : '';
+
+  let procBlock = '';
+  if (c.route && c.route.length) {
+    procBlock += `<div class="p-note" style="min-height:0"><b>製程流程:</b>${c.route.map(st => esc(st.label)).join(' → ')}</div>`;
+  }
+  if (Array.isArray(quote.inspect) && quote.inspect.length) {
+    procBlock += `<div class="p-note" style="min-height:0"><b>檢驗重點:</b>${quote.inspect.map(t => esc(t)).join('、')}</div>`;
+  }
+
+  $('#print-area').innerHTML = `
+    <div class="p-head">
+      <div>
+        <div class="p-company">${esc(s.company || '　')}</div>
+        <h1>報 價 單</h1>
+      </div>
+      <table class="p-meta">
+        <tr><td>單號</td><td>${esc(quote.quoteNo || '—')}</td></tr>
+        <tr><td>日期</td><td>${todayStr()}</td></tr>
+        <tr><td>有效期限</td><td>報價日起 ${num(s.validDays, 30)} 天</td></tr>
+      </table>
+    </div>
+    <table class="p-info">
+      <tr><td class="lab">客戶</td><td>${esc(quote.customer || '—')}</td><td class="lab">數量</td><td>${c.qty} 件</td></tr>
+      <tr><td class="lab">品名</td><td>${esc(quote.partName || '—')}</td><td class="lab">圖號</td><td>${esc(quote.partNo || '—')}</td></tr>
+    </table>
+    <table class="p-cost">
+      <thead><tr><th>項目</th><th class="r">金額 (NTD)</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <table class="p-price">
+      <tr><td>未稅單價</td><td class="r">${fmt(c.unitPre)}</td><td>含稅單價</td><td class="r">${fmt(c.unitWith)}</td></tr>
+    </table>
+    ${tierBlock}
+    ${otfBlock}
+    ${procBlock}
+    <div class="p-note"><b>備註:</b><div>${esc(quote.note || '').replace(/\n/g, '<br>')}</div></div>
+    ${termsBlock}
+    <div class="p-sign"><div>報價人:______________</div><div>客戶確認:______________</div><div>日期:______________</div></div>
+  `;
+}
+
+$('#btnCopy').addEventListener('click', async () => {
+  const text = buildSummaryText();
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(text);
+    else legacyCopy(text);
+    toast('已複製報價摘要,可貼到 LINE / Email');
+  } catch (e) {
+    try { legacyCopy(text); toast('已複製報價摘要,可貼到 LINE / Email'); }
+    catch (e2) { alert('複製失敗,請改用「列印報價單」。'); }
+  }
+});
+
+/* ================= toast / init ================= */
+let toastTimer;
+function toast(msg) {
+  const el = $('#toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+function init() {
+  renderRates();
+  renderMaterials();
+  renderSurfaceTable();
+  $('#companyInput').value = settings.company || '';
+  $('#autoApplyDraw').checked = settings.autoApplyDraw !== false;
+  bindQuoteForm();
+  recalc();
+  renderHistory();
+  updateSnapInfo();
+}
+init();
+</script>
 </body>
 </html>
