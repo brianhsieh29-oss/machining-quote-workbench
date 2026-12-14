@@ -208,12 +208,14 @@ textarea{resize:vertical}
 .batch-table .bt-proc{max-width:160px;overflow:hidden;text-overflow:ellipsis}
 .batch-table tfoot td{font-weight:600}
 .batch-table .btn{padding:2px 9px;font-size:12px;border-radius:6px}
+.batch-table select.matsel{font-size:11px;padding:1px 3px;max-width:120px;border:1px solid var(--line);border-radius:5px;background:#fff;font-family:inherit;color:inherit;vertical-align:middle;cursor:pointer}
 .batch-table tbody tr.active td{background:var(--accent-weak)}
 .batch-table tbody tr.active td:first-child{box-shadow:inset 3px 0 0 var(--accent);font-weight:700;color:var(--accent)}
 .batch-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 @media(max-width:720px){
   .field input,.field select,.field textarea,.prow input,.table input,.table select,.modal-body textarea{font-size:16px}
   .batch-table .btn{padding:6px 10px;font-size:12.5px}
+  .batch-table select.matsel{font-size:16px;max-width:140px}
   #historyTable th:nth-child(1),#historyTable td:nth-child(1),
   #historyTable th:nth-child(2),#historyTable td:nth-child(2),
   #historyTable th:nth-child(4),#historyTable td:nth-child(4),
@@ -649,7 +651,7 @@ footer.foot{max-width:1300px;margin:0 auto;padding:0 22px 28px;font-size:11px;co
     </section>
   </main>
 
-  <footer class="foot">機加工估價工作台 v3.1 · 單機執行、資料存於本機瀏覽器 · 預設費率與材料單價為參考起點,正式報價請依實際行情校正 · DWG 解析引擎 LibreDWG (GPL-3.0)</footer>
+  <footer class="foot">機加工估價工作台 v3.2 · 單機執行、資料存於本機瀏覽器 · 預設費率與材料單價為參考起點,正式報價請依實際行情校正 · DWG 解析引擎 LibreDWG (GPL-3.0)</footer>
 
   <div class="modal-mask" id="bomModal" hidden>
     <div class="modal">
@@ -9268,7 +9270,7 @@ function updateSnapInfo() {
 }
 
 $('#btnExportAll').addEventListener('click', () => {
-  const payload = Object.assign({ app:'機加工估價工作台', ver:'v3.1', exportedAt:new Date().toISOString() }, readAllData());
+  const payload = Object.assign({ app:'機加工估價工作台', ver:'v3.2', exportedAt:new Date().toISOString() }, readAllData());
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type:'application/json' });
   const fname = `機加工估價_全部資料_${new Date().toISOString().slice(0, 10)}.json`;
   const a = document.createElement('a');
@@ -10663,8 +10665,13 @@ function batchSizeText(pg, nt) {
 function runBatchQuote() {
   const d = drawParsed;
   if (!d || !d.pages || d.pages.length < 2) return;
-  batchRows = d.pages.map((pg, i) => {
-    const nt = pg.notes || {};
+  batchRows = d.pages.map((pg, i) => computeBatchRow(pg, i));
+  renderBatchRows();
+  recalc(); // 整份報價彙總同步至估價結果主卡
+}
+/* 單張批次列計算;批次表「材質」欄改選時以同一函式重算(2026-12-14:圖面文字層缺失/筆畫字型時的手動修正入口) */
+function computeBatchRow(pg, i) {
+  const nt = pg.notes || {};
     let mat = nt.material ? settings.materials.find(x => x.id === nt.material) : null;
     const sets = (nt.procs || []).filter(p => p.set);
     const hasCnc = sets.some(p => p.set['cnc.on']);
@@ -10734,11 +10741,8 @@ function runBatchQuote() {
         mat = settings.materials.find(x => x.id === mid) || null;
       }
     }
-    return { page: i + 1, srcPage: pg.srcPage || (i + 1), file: pg.file || '', size: batchSizeText(pg, nt), nt, mat, ok, qty, calc,
-      proc: (sets.length ? batchProcText(nt) : dxfBlock ? 'CNC(2D 塊材)' : isDxf ? '板金(幾何)' : is3D ? 'CNC(3D 幾何)' : batchProcText(nt)) };
-  });
-  renderBatchRows();
-  recalc(); // 整份報價彙總同步至估價結果主卡
+  return { page: i + 1, srcPage: pg.srcPage || (i + 1), file: pg.file || '', size: batchSizeText(pg, nt), nt, mat, ok, qty, calc, pg,
+    proc: (sets.length ? batchProcText(nt) : dxfBlock ? 'CNC(2D 塊材)' : isDxf ? '板金(幾何)' : is3D ? 'CNC(3D 幾何)' : batchProcText(nt)) };
 }
 function renderBatchRows(silent) {
   const area = $('#batchArea');
@@ -10761,7 +10765,7 @@ function renderBatchRows(silent) {
     ].filter(Boolean).join(';');
     return `<tr${act}>
       <td class="num">${r.page}</td>
-      <td>${r.ok && r.mat ? esc(r.mat.name) : '<span class="muted">未辨識</span>'}</td>
+      <td>${batchMatCell(r, i)}</td>
       <td class="num"${sizeTip ? ` title="${esc(sizeTip)}"` : ''}>${esc(r.size || '—')}</td>
       <td class="bt-proc">${esc(r.proc || batchProcText(nt))}</td>
       <td>${tolTxt}</td>
@@ -10786,10 +10790,32 @@ function renderBatchRows(silent) {
   if (csvBtn) csvBtn.style.display = '';
   const hint = $('#batchHint');
   if (hint) hint.innerHTML = batchActivePage
-    ? `主報價已同步第 ${batchActivePage} 張(右側估價結果);點其他列「套用」可切換。尺寸欄以 DXF / 3D 幾何或圖面「長×寬×厚」為準,「≈」為圖面標註最大兩值推估;工時為時間型製程合計,損耗依材料利用率換算。`
-    : '批次報價逐張圖紙計算;尺寸欄以 DXF / 3D 幾何或「長×寬×厚」標註為準,「≈」為推估值,每列「套用」會把該張圖紙分類帶入主報價表。';
+    ? `主報價已同步第 ${batchActivePage} 張(右側估價結果);點其他列「套用」可切換。尺寸欄以 DXF / 3D 幾何或圖面「長×寬×厚」為準,「≈」為圖面標註最大兩值推估;工時為時間型製程合計,損耗依材料利用率換算;材質欄可改選後即時重算(圖面無文字層時手動指定)。`
+    : '批次報價逐張圖紙計算;尺寸欄以 DXF / 3D 幾何或「長×寬×厚」標註為準,「≈」為推估值,每列「套用」會把該張圖紙分類帶入主報價表;材質欄可改選後即時重算。';
   if (!silent) toast(`批次報價完成:可計價 ${okN} / ${batchRows.length} 張,含稅合計 ¥ ${fmt(totalWith)}`);
   renderBatchSummary();
+}
+/* 批次表材質欄:可改選材質並即時重算(圖面無文字層/筆畫字型時只有此手動入口) */
+function batchMatCell(r, i) {
+  if (!r.ok) return '<span class="muted">未辨識</span>';
+  const curType = r.mat ? r.mat.type : 'block';
+  const curId = r.mat ? r.mat.id : '';
+  const opts = settings.materials.filter(m => m.type === curType);
+  const list = `<option value=""${curId ? '' : ' selected'}>未辨識(auto)</option>` +
+    opts.map(m => `<option value="${esc(m.id)}"${m.id === curId ? ' selected' : ''}>${esc(m.name)}</option>`).join('');
+  return `<select class="matsel" data-matrow="${i}" title="可修正此列材質:圖面無文字層(筆畫字型)時僅會預設 S45C;改選後即時重算">${list}</select>`;
+}
+function setBatchRowMaterial(i, matId) {
+  const row = batchRows && batchRows[i];
+  if (!row || !row.pg) return;
+  row.pg.notes.material = matId || null;
+  const wasActive = row.page === batchActivePage;
+  batchRows[i] = computeBatchRow(row.pg, i);
+  const nr = batchRows[i];
+  if (wasActive) applyDrawing(false, row.pg); // 主報價同步新材質單價
+  renderBatchRows(true);
+  recalc();
+  toast(`第 ${nr.page} 張材質${matId && nr.mat ? '已改為 ' + nr.mat.name : '已還原(自動)'};未稅單價 ¥ ${nr.ok ? fmt(nr.calc.unitPre) : '—'}`);
 }
 /* 整份報價彙總:所有可計價圖紙的工藝成本、管理費、利潤、稅金(用於估價結果主卡與成本結構) */
 function batchAggregate() {
@@ -10974,6 +11000,11 @@ $('#drawDetect').addEventListener('click', e => {
     applyDrawing(false, drawParsed.pages[idx]);
     renderBatchRows(true);
   }
+});
+
+$('#drawDetect').addEventListener('change', e => {
+  const sel = e.target.closest('[data-matrow]');
+  if (sel) setBatchRowMaterial(+sel.dataset.matrow, sel.value);
 });
 
 $('#autoApplyDraw').addEventListener('change', e => {
