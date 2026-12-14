@@ -651,7 +651,7 @@ footer.foot{max-width:1300px;margin:0 auto;padding:0 22px 28px;font-size:11px;co
     </section>
   </main>
 
-  <footer class="foot">機加工估價工作台 v3.2 · 單機執行、資料存於本機瀏覽器 · 預設費率與材料單價為參考起點,正式報價請依實際行情校正 · DWG 解析引擎 LibreDWG (GPL-3.0)</footer>
+  <footer class="foot">機加工估價工作台 v3.3 · 單機執行、資料存於本機瀏覽器 · 預設費率與材料單價為參考起點,正式報價請依實際行情校正 · DWG 解析引擎 LibreDWG (GPL-3.0)</footer>
 
   <div class="modal-mask" id="bomModal" hidden>
     <div class="modal">
@@ -9270,7 +9270,7 @@ function updateSnapInfo() {
 }
 
 $('#btnExportAll').addEventListener('click', () => {
-  const payload = Object.assign({ app:'機加工估價工作台', ver:'v3.2', exportedAt:new Date().toISOString() }, readAllData());
+  const payload = Object.assign({ app:'機加工估價工作台', ver:'v3.3', exportedAt:new Date().toISOString() }, readAllData());
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type:'application/json' });
   const fname = `機加工估價_全部資料_${new Date().toISOString().slice(0, 10)}.json`;
   const a = document.createElement('a');
@@ -9524,10 +9524,10 @@ function groupDXFViews(ents) {
   for (let i = 0; i < n; i++) {
     const r = find(i);
     let g = map[r];
-    if (!g) { g = map[r] = { p: [], ln: 0, cl: 0, x1: Infinity, y1: Infinity, x2: -Infinity, y2: -Infinity }; }
+    if (!g) { g = map[r] = { p: [], ln: 0, cl: 0, hv: 0, x1: Infinity, y1: Infinity, x2: -Infinity, y2: -Infinity }; }
     const a = ents[i].a;
     for (let k = 0; k < a.length; k++) g.p.push(a[k]);
-    g.ln += ents[i].ln; g.cl += ents[i].cl;
+    g.ln += ents[i].ln; g.cl += ents[i].cl; g.hv += nn(ents[i].hv, 0);
     const b = bb[i];
     if (b[0] < g.x1) g.x1 = b[0]; if (b[1] < g.y1) g.y1 = b[1];
     if (b[2] > g.x2) g.x2 = b[2]; if (b[3] > g.y2) g.y2 = b[3];
@@ -9601,15 +9601,22 @@ function parseDXF(text) {
 
   let i = 0;
   const partEnts = [];
+  const allEnts = [];
   while (i < ents.length) {
     const en = ents[i++], t = en.type, d = en.d;
     let layer = '0';
     for (const [lc, lv] of d) if (lc === '8') { layer = lv; break; }
     inPart = !DXF_LAYER_EXCL.test(layer);
     const snapP = ptsPart.length, snapL = lengthPart, snapC = closedPart;
+    const snapAllP = pts.length, snapAllL = length, snapAllC = closed;
+    let hvEnt = 0;
     if (t === 'LINE') {
       const x1 = get1(d, '10'), y1 = get1(d, '20'), x2 = get1(d, '11'), y2 = get1(d, '21');
-      if ([x1, y1, x2, y2].every(isFinite)) { addLen(Math.hypot(x2 - x1, y2 - y1)); add(x1, y1); add(x2, y2); }
+      if ([x1, y1, x2, y2].every(isFinite)) {
+        const segL = Math.hypot(x2 - x1, y2 - y1);
+        if (segL > 0 && (Math.abs(y2 - y1) <= 0.02 * segL || Math.abs(x2 - x1) <= 0.02 * segL)) hvEnt = segL; // 正交線段(供圖框回退判别等角視圖)
+        addLen(segL); add(x1, y1); add(x2, y2);
+      }
     } else if (t === 'CIRCLE') {
       const cx = get1(d, '10'), cy = get1(d, '20'), r = get1(d, '40');
       if ([cx, cy, r].every(isFinite) && r > 0) { addLen(2 * Math.PI * r); addClosed(); add(cx - r, cy - r); add(cx + r, cy + r); }
@@ -9679,12 +9686,13 @@ function parseDXF(text) {
       insertCnt++;
     }
     if (inPart && ptsPart.length > snapP) partEnts.push({ a: ptsPart.slice(snapP), ln: lengthPart - snapL, cl: closedPart - snapC });
+    if ((inPart || layer === '0') && pts.length > snapAllP) allEnts.push({ a: pts.slice(snapAllP), ln: length - snapAllL, cl: closed - snapAllC, hv: hvEnt });
   }
 
   if (!isFinite(length) || length <= 0) throw new Error('未找到可計算的切割實體');
   // 零件幾何(排除圖框/標題欄圖層)占比足夠時只計零件;否則(零件畫在 0 層等)沿用全部實體
   const usePart = ptsPart.length >= 6 && lengthPart >= 0.08 * length;
-  let P, LEN, CLOSED, views = 1;
+  let P, LEN, CLOSED, views = 1, frameDropped = false;
   if (usePart) {
     // 多視圖圖面取主視圖(面積最大的視圖群);單一視圖時與舊版聯集完全一致
     const groups = groupDXFViews(partEnts);
@@ -9694,6 +9702,28 @@ function parseDXF(text) {
     P = main.p; LEN = main.ln; CLOSED = main.cl;
   } else {
     P = pts; LEN = length; CLOSED = closed;
+    // 零件與圖框/標題欄同畫在 0 層(部分 SolidWorks 匯出):剔除跨滿全圖的圖框群,
+    // 再取面積最大且以正交線段為主的視圖(排除等角/立體視圖的斜線群)
+    if (allEnts.length >= 8 && allEnts.length <= 6000) {
+      let fx1 = Infinity, fy1 = Infinity, fx2 = -Infinity, fy2 = -Infinity;
+      pts.forEach(([x, y]) => { if (x < fx1) fx1 = x; if (x > fx2) fx2 = x; if (y < fy1) fy1 = y; if (y > fy2) fy2 = y; });
+      const FW = fx2 - fx1, FH = fy2 - fy1, FA = FW * FH;
+      if (isFinite(FA) && FA > 0) {
+        const gs = groupDXFViews(allEnts);
+        let best = null, bestA = 0;
+        for (const g of gs) {
+          const gw = g.x2 - g.x1, gh = g.y2 - g.y1, ga = gw * gh;
+          if (gw >= 0.85 * FW && gh >= 0.85 * FH) continue; // 圖框+標題欄
+          if (ga > 0.7 * FA) continue;                       // 仍接近整張圖
+          if (g.ln < 0.02 * length) continue;                // 過小碎群(雜點/剖面線團)
+          if (nn(g.hv, 0) / Math.max(g.ln, 1e-9) < 0.55) continue; // 斜線為主(等角視圖)不取
+          if (ga > bestA) { bestA = ga; best = g; }
+        }
+        if (best && (best.x2 - best.x1) <= 0.85 * FW && (best.y2 - best.y1) <= 0.85 * FH) {
+          P = best.p; LEN = best.ln; CLOSED = best.cl; frameDropped = true;
+        }
+      }
+    }
   }
   let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
   P.forEach(([x, y]) => { x1 = Math.min(x1, x); y1 = Math.min(y1, y); x2 = Math.max(x2, x); y2 = Math.max(y2, y); });
@@ -9703,7 +9733,7 @@ function parseDXF(text) {
     xLen: ok ? (x2 - x1) * scale : 0,
     yLen: ok ? (y2 - y1) * scale : 0,
     holes: Math.max(0, CLOSED - 1),
-    closed: CLOSED, splineCnt, insertCnt, partOnly: usePart, views
+    closed: CLOSED, splineCnt, insertCnt, partOnly: usePart, views, frameDropped
   };
 }
 
@@ -9796,7 +9826,7 @@ const DRAW_MATS = [
   { id:'peek',   re:/PEEK|聚醚醚酮|聚醚酮/i },
   { id:'al7075', re:/AL\s*7075|(?:^|[^0-9.])7075/i },
   { id:'al6061', re:/AL\s*606[13]|606[13]/i },
-  { id:'skd11',  re:/SKD\s*11/i },
+  { id:'skd11',  re:/SKD\s*11|SKD\s*6[0-9]|SKS\s*[0-9]|ASP\s*2[0-9]/i }, // SKD61/SKS3/ASP23 等模具鋼近似對應 SKD11
   { id:'s45c',   re:/S45C|中碳[鋼钢]|45\s*#/i },
   { id:'sus_b',  re:/(SUS|STS)\s*304[^\n]{0,10}(塊|块|棒|BAR|ROD)|白鐵塊/i },
   { id:'sus304', re:/(SUS|STS)\s*304|30[34]\s*不[鏽锈][鋼钢]|[42]Cr13/i },
@@ -10404,6 +10434,7 @@ async function analyzeDrawing(name, content) {
     res.texts = parseDxfTexts(content);
     res.notes = detectDrawingNotes(res.texts.join('\n'));
     if (res.geom.views > 1) res.warnings.push(`多視圖圖面:共 ${res.geom.views} 個視圖群,尺寸取主視圖(面積最大)`);
+    if (res.geom.frameDropped) res.warnings.push('零件與圖框同層:已剔除圖框/標題欄,尺寸取最大正交視圖');
   } else if (ext === 'dwg') {
     if (typeof content === 'string') throw new Error('DWG 需以二進位讀取');
     const dxfText = await dwgToDxfText(content);
@@ -10414,6 +10445,7 @@ async function analyzeDrawing(name, content) {
     res.notes = detectDrawingNotes(res.texts.join('\n'));
     if (!res.geom || (!res.geom.cutLen && !res.geom.xLen)) res.warnings.push('DWG 轉檔後未取得有效幾何,請確認圖面內容或於 CAD 另存 DXF 後匯入');
     if (res.geom && res.geom.views > 1) res.warnings.push(`多視圖圖面:共 ${res.geom.views} 個視圖群,尺寸取主視圖(面積最大)`);
+    if (res.geom && res.geom.frameDropped) res.warnings.push('零件與圖框同層:已剔除圖框/標題欄,尺寸取最大正交視圖');
     res.warnings.push('DWG 已於瀏覽器內轉 DXF 解析(LibreDWG,GPL-3.0);轉檔僅供估價,幾何精度請以原始 DWG 為準');
   } else if (ext === 'pdf') {
     if (typeof content === 'string') throw new Error('PDF 需以二進位讀取');
