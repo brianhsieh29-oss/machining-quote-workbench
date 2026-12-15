@@ -453,6 +453,17 @@ footer.foot{max-width:1300px;margin:0 auto;padding:0 22px 28px;font-size:11px;co
             <p class="hint">以批量總面積計價並套用最低收費,再攤回單件。</p>
           </div>
 
+          <div class="card proccard" id="card-heat">
+            <div class="card-head">
+              <h2>熱處理</h2>
+              <label class="switch"><input type="checkbox" data-k="heat.on"><span class="track"></span></label>
+            </div>
+            <div class="card-body grid">
+              <label class="field"><span>熱處理重量 (kg/件)</span><input data-k="heat.kg" type="number" step="any"></label>
+            </div>
+            <p class="hint">依重量計價(元/kg)並套用批次最低收費,再攤回單件;圖紙匯入會以毛坯體積×密度自動帶入重量。</p>
+          </div>
+
           <div class="card proccard" id="card-purchase">
             <div class="card-head">
               <h2>外購件</h2>
@@ -651,7 +662,7 @@ footer.foot{max-width:1300px;margin:0 auto;padding:0 22px 28px;font-size:11px;co
     </section>
   </main>
 
-  <footer class="foot">機加工估價工作台 v3.4 · 單機執行、資料存於本機瀏覽器 · 預設費率與材料單價為參考起點,正式報價請依實際行情校正 · DWG 解析引擎 LibreDWG (GPL-3.0)</footer>
+  <footer class="foot">機加工估價工作台 v3.5 · 單機執行、資料存於本機瀏覽器 · 預設費率與材料單價為參考起點,正式報價請依實際行情校正 · DWG 解析引擎 LibreDWG (GPL-3.0)</footer>
 
   <div class="modal-mask" id="bomModal" hidden>
     <div class="modal">
@@ -8643,6 +8654,7 @@ const DEFAULT_SETTINGS = {
     weldPerMin: 1.2, weldSpeed: 350, weldFillerPerM: 0.8,
     rivetPerMin: 1, rivetMinPerPoint: 0.2, rivetPcsPrice: 0.05,
     assemblyPerMin: 0.8,
+    heatPerKg: 8, heatMinCharge: 30,
     timeFactor: 1,
     overheadPct: 12, profitPct: 18, taxPct: 5
   },
@@ -8657,13 +8669,15 @@ const DEFAULT_SETTINGS = {
     { id:'al7075', name:'AL7075 鋁塊',    type:'block', density:2.81, pricePerKg:38,  util:100 },
     { id:'skd11',  name:'SKD11 模具鋼塊', type:'block', density:7.70, pricePerKg:40,  util:100 },
     { id:'sus_b',  name:'SUS304 鋼塊',    type:'block', density:7.93, pricePerKg:26,  util:100 },
-    { id:'peek',   name:'PEEK 聚醚醚酮',  type:'block', density:1.30, pricePerKg:650, util:100 }
+    { id:'peek',   name:'PEEK 聚醚醚酮',  type:'block', density:1.30, pricePerKg:650, util:100 },
+    { id:'acrylic',name:'壓克力板 PMMA',  type:'block', density:1.19, pricePerKg:25,  util:100 }
   ],
   surface: [
     { id:'powder',  name:'粉體噴塗', pricePerM2:70, minCharge:50 },
     { id:'paint',   name:'液體烤漆', pricePerM2:60, minCharge:50 },
     { id:'anodize', name:'陽極氧化', pricePerM2:60, minCharge:30 },
-    { id:'zinc',    name:'電鍍鋅',   pricePerM2:50, minCharge:40 }
+    { id:'zinc',    name:'電鍍鋅',   pricePerM2:50, minCharge:40 },
+    { id:'chrome',  name:'鍍鉻',     pricePerM2:150, minCharge:40 }
   ]
 };
 
@@ -8677,6 +8691,7 @@ function defaultQuote() {
     cnc:{ on:false, matId:'al6061', machine:'mill', tol:'normal', L:150, W:100, H:40, removeVol:180, mrr:'', finishMin:15, setups:2, setupMin:6, tools:4, toolMin:0.6, progMin:45 },
     weld:{ on:false, weldLen:800, rivets:0, fixtureMin:30 },
     surface:{ on:false, procId:'powder', area:0.3 },
+    heat:{ on:false, kg:0 },
     purchase:{ on:false, items:[{ name:'', qty:1, price:0 }] },
     assembly:{ on:false, minutes:20, setupMin:10 }
   };
@@ -8693,6 +8708,7 @@ function emptyQuote() {
     cnc:{ on:false, matId:'al6061', machine:'mill', tol:'normal', L:'', W:'', H:'', removeVol:'', mrr:'', finishMin:'', setups:'', setupMin:'', tools:'', toolMin:'', progMin:'' },
     weld:{ on:false, weldLen:'', rivets:'', fixtureMin:'' },
     surface:{ on:false, procId:'powder', area:'' },
+    heat:{ on:false, kg:'' },
     purchase:{ on:false, items:[{ name:'', qty:'', price:'' }] },
     assembly:{ on:false, minutes:'', setupMin:'' }
   };
@@ -8712,6 +8728,7 @@ settings.rates = Object.assign(deep(DEFAULT_SETTINGS.rates), settings.rates || {
 if (!Array.isArray(settings.materials) || !settings.materials.length) settings.materials = deep(DEFAULT_SETTINGS.materials);
 else DEFAULT_SETTINGS.materials.forEach(dm => { if (!settings.materials.some(m => m.id === dm.id)) settings.materials.push(deep(dm)); });
 if (!Array.isArray(settings.surface) || !settings.surface.length) settings.surface = deep(DEFAULT_SETTINGS.surface);
+else DEFAULT_SETTINGS.surface.forEach(ds => { if (!settings.surface.some(s => s.id === ds.id)) settings.surface.push(deep(ds)); }); // 舊設定補入新增工藝(如鍍鉻)
 if (typeof settings.company !== 'string') settings.company = '';
 if (!(num(settings.validDays, 0) > 0)) settings.validDays = DEFAULT_SETTINGS.validDays;
 if (typeof settings.autoApplyDraw !== 'boolean') settings.autoApplyDraw = true;
@@ -8758,6 +8775,7 @@ function mergeQuote(q) {
     cnc: Object.assign(d.cnc, q.cnc || {}),
     weld: Object.assign(d.weld, q.weld || {}),
     surface: Object.assign(d.surface, q.surface || {}),
+    heat: Object.assign(d.heat, q.heat || {}),
     purchase: Object.assign(d.purchase, q.purchase || {}),
     assembly: Object.assign(d.assembly, q.assembly || {})
   };
@@ -8772,6 +8790,21 @@ let lastCalc = null;
 let batchRows = null;        // 多圖紙批次報價結果(逐頁)
 let batchActivePage = null;  // 目前載入主報價的頁碼
 let drawPending = false;     // 圖紙已匯入但尚未套用至主報價
+
+/* 毛坯重量 (kg/件):CNC 用 L×W×H×密度(四捨五入 2 位),板金用 L×W×t×密度;未啟用回傳 0 */
+function quoteStockKg(q) {
+  if (q.cnc && q.cnc.on) {
+    const m = settings.materials.find(x => x.id === q.cnc.matId) || settings.materials[0] || { density:7.85 };
+    const v = num(q.cnc.L) * num(q.cnc.W) * num(q.cnc.H) / 1e6 * num(m.density);
+    if (v > 0) return Math.round(v * 100) / 100;
+  }
+  if (q.sheet && q.sheet.on) {
+    const m = settings.materials.find(x => x.id === q.sheet.matId) || settings.materials[0] || { density:7.85 };
+    const v = num(q.sheet.L) * num(q.sheet.W) * num(q.sheet.t) / 1e6 * num(m.density);
+    if (v > 0) return Math.round(v * 100) / 100;
+  }
+  return 0;
+}
 
 /* ================= compute ================= */
 function compute(srcQuote, tfOverride, qtyOverride) {
@@ -8920,6 +8953,23 @@ function compute(srcQuote, tfOverride, qtyOverride) {
     }
   }
 
+  /* ---- 熱處理 ---- */
+  if (q0.heat && q0.heat.on) {
+    const kg = num(q0.heat.kg);
+    const heatRate = num(R.heatPerKg), heatMin = num(R.heatMinCharge);
+    if (kg > 0) {
+      const raw = kg * qty * heatRate;
+      const batchCost = Math.max(raw, heatMin);
+      const per = batchCost / qty;
+      out.lines.push({ cat:'熱處理', label:'熱處理(淬火)', per, batch: batchCost, fixed: false, time: false });
+      varPer += per;
+      addStep('熱處理', 0, false); // 外加熱處理,按重量計價,不計入廠內分鐘
+      out.formulas.push(`熱處理: ${kg.toFixed(2)} kg × ${qty} 件 × ${heatRate} 元/kg = ${fmt(raw)};最低收費 ${heatMin} ⇒ 取 ${fmt(batchCost)} 元(批量)`);
+    } else {
+      out.warn.push('熱處理已啟用但重量為 0,熱處理費不會計入(請填單件重量 kg)。');
+    }
+  }
+
   /* ---- 外購件 ---- */
   if (q0.purchase.on) {
     (q0.purchase.items || []).forEach(it => {
@@ -8980,7 +9030,7 @@ function compute(srcQuote, tfOverride, qtyOverride) {
   }
   out.wastePct = wastePct;
 
-  if (!q0.sheet.on && !q0.cnc.on && !q0.weld.on && !q0.surface.on && !q0.purchase.on && !q0.assembly.on) {
+  if (!q0.sheet.on && !q0.cnc.on && !q0.weld.on && !q0.surface.on && !(q0.heat && q0.heat.on) && !q0.purchase.on && !q0.assembly.on) {
     out.warn.push('尚未啟用任何製程,請開啟左側製程卡片。');
   }
   if (qtyOverride == null && String(q0.qty) !== String(qty)) out.warn.push(`數量已自動校正為 ${qty} 件(至少 1 件)。`);
@@ -9007,8 +9057,8 @@ function compute(srcQuote, tfOverride, qtyOverride) {
 }
 
 /* ================= render results ================= */
-const CATS = ['材料','板金','CNC','焊接鉚接','表面處理','外購件','組裝','一次性費用'];
-const CAT_COLORS = ['#006DB6','#2f8fd4','#5aa9e2','#0e766e','#c98a2e','#8a5fb0','#8a8f98','#b3573f'];
+const CATS = ['材料','板金','CNC','焊接鉚接','表面處理','熱處理','外購件','組裝','一次性費用'];
+const CAT_COLORS = ['#006DB6','#2f8fd4','#5aa9e2','#0e766e','#c98a2e','#b0577a','#8a5fb0','#8a8f98','#b3573f'];
 
 function tierList() {
   const arr = String(quote.tierStr || '').split(/[^\d.]+/).map(s => Math.floor(parseFloat(s))).filter(n => n >= 1);
@@ -9030,7 +9080,7 @@ function recalc() {
 
   // 空白狀態(一鍵清空後):不顯示任何預設數字
   const blank = !String(nn(quote.qty, '')).trim() &&
-    !['sheet','cnc','weld','surface','purchase','assembly'].some(k => quote[k] && quote[k].on);
+    !['sheet','cnc','weld','surface','heat','purchase','assembly'].some(k => quote[k] && quote[k].on);
   if (blank) {
     $('#qtyTag').textContent = '—';
     $('#rUnitLabel').textContent = '含稅單價';
@@ -9270,7 +9320,7 @@ function updateSnapInfo() {
 }
 
 $('#btnExportAll').addEventListener('click', () => {
-  const payload = Object.assign({ app:'機加工估價工作台', ver:'v3.4', exportedAt:new Date().toISOString() }, readAllData());
+  const payload = Object.assign({ app:'機加工估價工作台', ver:'v3.5', exportedAt:new Date().toISOString() }, readAllData());
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type:'application/json' });
   const fname = `機加工估價_全部資料_${new Date().toISOString().slice(0, 10)}.json`;
   const a = document.createElement('a');
@@ -9524,7 +9574,8 @@ function groupDXFViews(ents) {
   for (let i = 0; i < n; i++) {
     const r = find(i);
     let g = map[r];
-    if (!g) { g = map[r] = { p: [], ln: 0, cl: 0, hv: 0, x1: Infinity, y1: Infinity, x2: -Infinity, y2: -Infinity }; }
+    if (!g) { g = map[r] = { p: [], idx: [], ln: 0, cl: 0, hv: 0, x1: Infinity, y1: Infinity, x2: -Infinity, y2: -Infinity }; }
+    if (g.idx) g.idx.push(i);
     const a = ents[i].a;
     for (let k = 0; k < a.length; k++) g.p.push(a[k]);
     g.ln += ents[i].ln; g.cl += ents[i].cl; g.hv += nn(ents[i].hv, 0);
@@ -9539,6 +9590,46 @@ function groupDXFViews(ents) {
     out.push(g);
   }
   return out;
+}
+/* Creo/ProE 圖框(ACAD_TABLE 標題欄):欄位文字存放在 *T<n> 圖塊的 MTEXT/TEXT,
+   不在 ENTITIES 的 TEXT 實體中;掃描 BLOCKS 區段取出,並解析圖面比例與 N_C 尺寸標籤
+   (例如比例 0.500、N_C_156*80*15)。2026-12 以 81M00365 19 張圖實測補充。 */
+function dxfTableMeta(tok) {
+  const res = { scale: 0, nc: null, texts: [] };
+  let bs = -1, be = tok.length;
+  for (let i = 0; i < tok.length; i++) if (tok[i][0] === '2' && tok[i][1] === 'BLOCKS') { bs = i; break; }
+  if (bs < 0) return res;
+  for (let i = bs; i < tok.length; i++) if (tok[i][0] === '0' && tok[i][1] === 'ENDSEC') { be = i; break; }
+  let bname = '', cur = null;
+  const flush = () => {
+    if (cur && /^\*T/i.test(bname) && (cur.type === 'MTEXT' || cur.type === 'TEXT' || cur.type === 'ATTRIB')) {
+      let t = cur.type === 'MTEXT' ? (cur.p3.join('') + cur.p1.join('')) : cur.p1.join(' ');
+      if (t.trim() && t.trim() !== '<>') {
+        const s = decodeDxfText(t);
+        if (s && s !== '<>') res.texts.push(s);
+      }
+    }
+    cur = null;
+  };
+  for (let i = bs + 1; i < be; i++) {
+    const c = tok[i][0], v = tok[i][1];
+    if (c === '0') {
+      flush();
+      if (v === 'ENDBLK') bname = '';
+      cur = { type: v, p1: [], p3: [] };
+    } else if (cur) {
+      if (cur.type === 'BLOCK') { if (c === '2') bname = v; }
+      else if (c === '1') cur.p1.push(v);
+      else if (c === '3') cur.p3.push(v);
+    }
+  }
+  flush();
+  for (const t of res.texts) {
+    if (!res.scale && /^\d+\.\d{2,4}$/.test(t)) res.scale = parseFloat(t) || 0;
+    const m = t.match(/^N_C[_\s]*(\d+(?:\.\d+)?)\s*[*x×]\s*(\d+(?:\.\d+)?)\s*[*x×]\s*(\d+(?:\.\d+)?)/i);
+    if (m) res.nc = [+m[1], +m[2], +m[3]];
+  }
+  return res;
 }
 function parseDXF(text) {
   if (/AutoCAD Binary DXF/i.test(text.slice(0, 80))) throw new Error('不支援二進位 DXF,請另存為 ASCII DXF');
@@ -9686,41 +9777,109 @@ function parseDXF(text) {
       insertCnt++;
     }
     if (inPart && ptsPart.length > snapP) partEnts.push({ a: ptsPart.slice(snapP), ln: lengthPart - snapL, cl: closedPart - snapC });
-    if ((inPart || layer === '0') && pts.length > snapAllP) allEnts.push({ a: pts.slice(snapAllP), ln: length - snapAllL, cl: closed - snapAllC, hv: hvEnt });
+    if ((inPart || layer === '0') && pts.length > snapAllP) allEnts.push({ a: pts.slice(snapAllP), ln: length - snapAllL, cl: closed - snapAllC, hv: hvEnt, ly: layer });
   }
 
   if (!isFinite(length) || length <= 0) throw new Error('未找到可計算的切割實體');
   // 零件幾何(排除圖框/標題欄圖層)占比足夠時只計零件;否則(零件畫在 0 層等)沿用全部實體
   const usePart = ptsPart.length >= 6 && lengthPart >= 0.08 * length;
-  let P, LEN, CLOSED, views = 1, frameDropped = false;
-  if (usePart) {
-    // 多視圖圖面取主視圖(面積最大的視圖群);單一視圖時與舊版聯集完全一致
-    const groups = groupDXFViews(partEnts);
-    views = groups.length;
-    let main = groups[0];
-    for (let gi = 1; gi < groups.length; gi++) if (groups[gi].area > main.area) main = groups[gi];
-    P = main.p; LEN = main.ln; CLOSED = main.cl;
-  } else {
-    P = pts; LEN = length; CLOSED = closed;
-    // 零件與圖框/標題欄同畫在 0 層(部分 SolidWorks 匯出):剔除跨滿全圖的圖框群,
-    // 再取面積最大且以正交線段為主的視圖(排除等角/立體視圖的斜線群)
-    if (allEnts.length >= 8 && allEnts.length <= 6000) {
-      let fx1 = Infinity, fy1 = Infinity, fx2 = -Infinity, fy2 = -Infinity;
-      pts.forEach(([x, y]) => { if (x < fx1) fx1 = x; if (x > fx2) fx2 = x; if (y < fy1) fy1 = y; if (y > fy2) fy2 = y; });
-      const FW = fx2 - fx1, FH = fy2 - fy1, FA = FW * FH;
-      if (isFinite(FA) && FA > 0) {
-        const gs = groupDXFViews(allEnts);
-        let best = null, bestA = 0;
-        for (const g of gs) {
-          const gw = g.x2 - g.x1, gh = g.y2 - g.y1, ga = gw * gh;
-          if (gw >= 0.85 * FW && gh >= 0.85 * FH) continue; // 圖框+標題欄
-          if (ga > 0.7 * FA) continue;                       // 仍接近整張圖
-          if (g.ln < 0.02 * length) continue;                // 過小碎群(雜點/剖面線團)
-          if (nn(g.hv, 0) / Math.max(g.ln, 1e-9) < 0.55) continue; // 斜線為主(等角視圖)不取
-          if (ga > bestA) { bestA = ga; best = g; }
+  // Creo/ProE 圖框(ACAD_TABLE 標題欄):標題欄欄位文字在 *T 圖塊;視圖為圖面比例繪製
+  // (實際尺寸 = 圖面 / 表格比例);零件視圖與圖框同在 0 層,03___PRT_ALL_CURVES(字體筆畫)
+  // 與 02___PRT_ALL_AXES(中心線)會外擴包絡 → 以下改以剔除該二類圖層的輪廓挑主視圖。
+  const isTableFam = ents.some(en => en.type === 'ACAD_TABLE');
+  const tmeta0 = isTableFam ? dxfTableMeta(tok) : null;
+  // 家族特徵須同時具備:N_C 尺寸標籤 + 表格比例(其他圖框的 ACAD_TABLE 無此特徵,維持原邏輯)
+  const famGate = !!(tmeta0 && tmeta0.nc && tmeta0.scale > 0);
+  const tmeta = famGate ? tmeta0 : null;
+  const tdiv = tmeta && tmeta.scale > 0 ? tmeta.scale : 1;
+  let P, LEN, CLOSED, views = 1, frameDropped = false, partOnly = usePart, outScale = scale;
+  let famPicked = false;
+  if (famGate && allEnts.length >= 8 && allEnts.length <= 6000) {
+    let fx1 = Infinity, fy1 = Infinity, fx2 = -Infinity, fy2 = -Infinity;
+    pts.forEach(([x, y]) => { if (x < fx1) fx1 = x; if (x > fx2) fx2 = x; if (y < fy1) fy1 = y; if (y > fy2) fy2 = y; });
+    const FW = fx2 - fx1, FH = fy2 - fy1, FA = FW * FH;
+    if (isFinite(FA) && FA > 0) {
+      const gs = groupDXFViews(allEnts);
+      const cleanRe = /(?:PRT_ALL_CURVES|PRT_ALL_AXES)/i; // 筆畫字型/中心線(非輪廓)
+      const cands = [];
+      for (const g of gs) {
+        const gw = g.x2 - g.x1, gh = g.y2 - g.y1, ga = gw * gh;
+        if (gw >= 0.85 * FW && gh >= 0.85 * FH) continue; // 圖框+標題欄
+        if (ga > 0.7 * FA) continue;
+        let cx1 = Infinity, cy1 = Infinity, cx2 = -Infinity, cy2 = -Infinity, cln = 0, chv = 0, ccl = 0;
+        const cp = [];
+        for (const ii of (g.idx || [])) {
+          const e = allEnts[ii];
+          if (cleanRe.test(e.ly || '')) continue;
+          const a = e.a;
+          for (let k = 0; k < a.length; k++) {
+            const x = a[k][0], y = a[k][1];
+            if (x < cx1) cx1 = x; if (x > cx2) cx2 = x;
+            if (y < cy1) cy1 = y; if (y > cy2) cy2 = y;
+            cp.push(a[k]);
+          }
+          cln += e.ln; chv += nn(e.hv, 0); ccl += e.cl;
         }
-        if (best && (best.x2 - best.x1) <= 0.85 * FW && (best.y2 - best.y1) <= 0.85 * FH) {
-          P = best.p; LEN = best.ln; CLOSED = best.cl; frameDropped = true;
+        if (!(cx2 > cx1) || !(cy2 > cy1)) continue;
+        if (cln < 0.02 * length) continue;                // 過小碎群(標題欄小表格/雜點)
+        if (chv / Math.max(cln, 1e-9) < 0.55) continue;   // 斜線為主(等角/立體視圖)
+        cands.push({ p: cp, ln: cln, cl: ccl, w: cx2 - cx1, h: cy2 - cy1, area: (cx2 - cx1) * (cy2 - cy1) });
+      }
+      if (cands.length) {
+        // 標題欄 N_C 尺寸(L×W×T)驗證:優先在換算後與 N_C 任兩值相符的視圖群中取最大者,
+        // 避免主視圖與等角視圖包絡面積相近時誤選(如 6T8505A 98×25 vs 等角 100.5×25.1)
+        const nc = tmeta && tmeta.nc;
+        const hitNC = c => {
+          if (!nc) return false;
+          const d1 = c.w / tdiv, d2 = c.h / tdiv;
+          for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+            if (i === j) continue;
+            const t1 = Math.max(1, Math.abs(nc[i]) * 0.01), t2 = Math.max(1, Math.abs(nc[j]) * 0.01);
+            if (Math.abs(d1 - nc[i]) <= t1 && Math.abs(d2 - nc[j]) <= t2) return true;
+          }
+          return false;
+        };
+        const matched = cands.filter(hitNC);
+        const pool = matched.length ? matched : cands;
+        let best = pool[0];
+        for (let gi = 1; gi < pool.length; gi++) if (pool[gi].area > best.area) best = pool[gi];
+        P = best.p; LEN = best.ln; CLOSED = best.cl;
+        views = cands.length;
+        frameDropped = true; partOnly = true; outScale = scale / tdiv;
+        famPicked = true;
+      }
+    }
+  }
+  if (!famPicked) {
+    if (usePart) {
+      // 多視圖圖面取主視圖(面積最大的視圖群);單一視圖時與舊版聯集完全一致
+      const groups = groupDXFViews(partEnts);
+      views = groups.length;
+      let main = groups[0];
+      for (let gi = 1; gi < groups.length; gi++) if (groups[gi].area > main.area) main = groups[gi];
+      P = main.p; LEN = main.ln; CLOSED = main.cl;
+    } else {
+      P = pts; LEN = length; CLOSED = closed;
+      // 零件與圖框/標題欄同畫在 0 層(部分 SolidWorks 匯出):剔除跨滿全圖的圖框群,
+      // 再取面積最大且以正交線段為主的視圖(排除等角/立體視圖的斜線群)
+      if (allEnts.length >= 8 && allEnts.length <= 6000) {
+        let fx1 = Infinity, fy1 = Infinity, fx2 = -Infinity, fy2 = -Infinity;
+        pts.forEach(([x, y]) => { if (x < fx1) fx1 = x; if (x > fx2) fx2 = x; if (y < fy1) fy1 = y; if (y > fy2) fy2 = y; });
+        const FW = fx2 - fx1, FH = fy2 - fy1, FA = FW * FH;
+        if (isFinite(FA) && FA > 0) {
+          const gs = groupDXFViews(allEnts);
+          let best = null, bestA = 0;
+          for (const g of gs) {
+            const gw = g.x2 - g.x1, gh = g.y2 - g.y1, ga = gw * gh;
+            if (gw >= 0.85 * FW && gh >= 0.85 * FH) continue; // 圖框+標題欄
+            if (ga > 0.7 * FA) continue;                       // 仍接近整張圖
+            if (g.ln < 0.02 * length) continue;                // 過小碎群(雜點/剖面線團)
+            if (nn(g.hv, 0) / Math.max(g.ln, 1e-9) < 0.55) continue; // 斜線為主(等角視圖)不取
+            if (ga > bestA) { bestA = ga; best = g; }
+          }
+          if (best && (best.x2 - best.x1) <= 0.85 * FW && (best.y2 - best.y1) <= 0.85 * FH) {
+            P = best.p; LEN = best.ln; CLOSED = best.cl; frameDropped = true;
+          }
         }
       }
     }
@@ -9729,11 +9888,12 @@ function parseDXF(text) {
   P.forEach(([x, y]) => { x1 = Math.min(x1, x); y1 = Math.min(y1, y); x2 = Math.max(x2, x); y2 = Math.max(y2, y); });
   const ok = isFinite(x1);
   return {
-    cutLen: LEN * scale,
-    xLen: ok ? (x2 - x1) * scale : 0,
-    yLen: ok ? (y2 - y1) * scale : 0,
+    cutLen: LEN * outScale,
+    xLen: ok ? (x2 - x1) * outScale : 0,
+    yLen: ok ? (y2 - y1) * outScale : 0,
     holes: Math.max(0, CLOSED - 1),
-    closed: CLOSED, splineCnt, insertCnt, partOnly: usePart, views, frameDropped
+    closed: CLOSED, splineCnt, insertCnt, partOnly, views, frameDropped,
+    tableFrame: famGate, tableScale: tdiv, nc: tmeta ? tmeta.nc : null
   };
 }
 
@@ -9818,12 +9978,22 @@ function parseDxfTexts(text) {
     else if (cur) { if (c === '1') cur.p1.push(v); else if (c === '3') cur.p3.push(v); }
   }
   flush();
+  // Creo/ProE 圖框:標題欄欄位在 *T 圖塊(ACAD_TABLE),補抽材質/處理/數量/圖號等文字
+  if (tok.some(([c, v]) => c === '0' && v === 'ACAD_TABLE')) {
+    const tm = dxfTableMeta(tok);
+    if (tm.nc && tm.scale > 0) tm.texts.forEach(s => {
+      if (/^N_C/i.test(s)) return;      // 成品尺寸標籤(如 N_C_156*80*15),避免被當成「長×寬×厚」標註套用
+      if (/\(TBD\)/i.test(s) && !/QUENCH|HRC|淬火|熱處理|热处理|調質|调质/i.test(s)) return; // 標題欄樣板預設字;熱處理欄保留供辨識(非鐵件於偵測時排除)
+      out.push(s);
+    });
+  }
   return out;
 }
 
 /* --- 圖紙標註偵測規則 --- */
 const DRAW_MATS = [
   { id:'peek',   re:/PEEK|聚醚醚酮|聚醚酮/i },
+  { id:'acrylic',re:/壓克力|亚克力|亞克力|ACRYLIC|PMMA/i },
   { id:'al7075', re:/AL\s*7075|(?:^|[^0-9.])7075/i },
   { id:'al6061', re:/AL\s*606[13]|606[13]/i },
   { id:'skd11',  re:/SKD\s*11|SKD\s*6[0-9]|SKS\s*[0-9]|ASP\s*2[0-9]/i }, // SKD61/SKS3/ASP23 等模具鋼近似對應 SKD11
@@ -9844,12 +10014,13 @@ const DRAW_PROCS = [
   { re:/粉體|粉体|POWDER/i, label:'粉體噴塗', cat:'表面處理', set:{ 'surface.on':true, 'surface.procId':'powder' } },
   { re:/烤漆|噴漆|喷漆|PAINT/i, label:'液體烤漆', cat:'表面處理', set:{ 'surface.on':true, 'surface.procId':'paint' } },
   { re:/鍍鋅|镀锌|電鍍|电镀|ZINC/i, label:'電鍍鋅', cat:'表面處理', set:{ 'surface.on':true, 'surface.procId':'zinc' } },
+  { re:/鍍鉻|镀铬|鍍硬鉻|硬鉻|硬铬|CHROME|PLATED\s*Cr/i, label:'鍍鉻', cat:'表面處理', set:{ 'surface.on':true, 'surface.procId':'chrome' } },
   { re:/雷射|激光|LASER/i, label:'雷射切割', cat:'板金', set:{ 'sheet.on':true, 'sheet.method':'laser' } },
   { re:/NCT|沖孔|冲孔|PUNCH/i, label:'NCT 沖孔', cat:'板金', set:{ 'sheet.on':true, 'sheet.method':'nct' } },
   { re:/折彎|折弯|BEND/i, label:'折彎(請確認刀數)', cat:'板金', set:{ 'sheet.on':true } },
   { re:/CNC/i, label:'CNC 加工(預設銑削)', cat:'CNC', set:{ 'cnc.on':true, 'cnc.machine':'mill' }, generic:true },
   { re:/板金|鈑金|钣金|SHEET\s*METAL/i, label:'板金件', cat:'板金', set:{ 'sheet.on':true }, generic:true },
-  { re:/熱處理|热处理|淬火|調質|调质|HRC/i, label:'熱處理(外加費用,請列備註或外購)', cat:'提示', set:null },
+  { re:/QUENCHING|淬火|熱處理|热处理|調質|调质|高週波|高周波|滲碳|渗碳|氮化|HRC/i, label:'熱處理(淬火,依重量)', cat:'熱處理', set:{ 'heat.on':true }, ferrous:true },
   { re:/研磨|磨床|GRIND/i, label:'研磨(建議上調精加工時間)', cat:'提示', set:null },
   { re:/攻牙|牙孔|THREAD|TAPP?ING|\bTAP\b/i, label:'攻牙 / 牙孔(併入 CNC 或列外購)', cat:'提示', set:null }
 ];
@@ -9858,16 +10029,37 @@ const TOL_LABEL = { normal:'一般 (±0.1) ×1', precision:'精密 (±0.05/IT7) 
 /* 2D DXF 塊材件:毛坯留量與預設板厚(依材質),移除體積以毛坯體積比例估算。
    2026-12 以 81M00355 實際發包價(41 件)對標校正:留量 8 mm/邊、移除率 65%、
    S45C/SKD11 板厚 25 mm、鋁件 18 mm,使整包預估與廠商未稅總額對齊。 */
-const DXF_STOCK = { margin:8, frac:0.65, h:{ s45c:25, skd11:25, spcc_b:25, sus_b:25, al6061:18, al7075:18, peek:20 } };
+const DXF_STOCK = { margin:8, frac:0.65, h:{ s45c:25, skd11:25, spcc_b:25, sus_b:25, al6061:18, al7075:18, peek:20, acrylic:5 } };
+/* 標題欄 N_C 素材尺寸三值順序不一(如 130*20*30):與平面幾何長寬比對,剩餘一值即板厚;
+   平面兩邊誤差 ≤10% 且厚度 0.3–60 mm 才採用,否則回傳 0(改用材質預設板厚)。 */
+function dxfNcThickness(g) {
+  const nc = g && g.nc;
+  const a = num(g && g.xLen), b = num(g && g.yLen);
+  if (!nc || nc.length !== 3 || !(a > 0) || !(b > 0)) return 0;
+  const g1 = Math.max(a, b), g2 = Math.min(a, b);
+  let best = 0, bestErr = Infinity;
+  for (let k = 0; k < 3; k++) {
+    const o = [0, 1, 2].filter(j => j !== k).map(j => num(nc[j]));
+    const p1 = Math.max(o[0], o[1]), p2 = Math.min(o[0], o[1]);
+    const err = Math.abs(p1 - g1) / g1 + Math.abs(p2 - g2) / g2;
+    if (err < bestErr) { bestErr = err; best = num(nc[k]); }
+  }
+  return bestErr <= 0.1 && best >= 0.3 && best <= 60 ? Math.round(best * 10) / 10 : 0;
+}
 function dxfStockEnvelope(g, matId) {
   const mg = DXF_STOCK.margin;
   const L = Math.round((num(g.xLen) + mg * 2) * 10) / 10;
   const W = Math.round((num(g.yLen) + mg * 2) * 10) / 10;
-  const H = DXF_STOCK.h[matId] || 20;
+  const ncH = dxfNcThickness(g);
+  const H = ncH || DXF_STOCK.h[matId] || 20; // 厚度優先取標題欄 N_C 標註,無則用材質預設板厚
   const removeVol = Math.max(1, Math.round(L * W * H * DXF_STOCK.frac / 1000));
-  return { L, W, H, removeVol };
+  return { L, W, H, removeVol, hNc: !!ncH };
 }
 
+function matIsFerrous(id) {
+  const m = settings.materials.find(x => x.id === id);
+  return !!(m && num(m.density) >= 7); // 鐵系材質(鋼/模具鋼等密度 ≥ 7),鋁/壓克力/塑膠不適用熱處理
+}
 function detectDrawingNotes(txt) {
   const notes = { material:null, matLabel:'', procs:[], tol:null, tolHits:[], qty:null, bends:null, partName:'', partNo:'', dims:[], size:null, size2:null, sizeEst:null };
   for (const r of DRAW_MATS) {
@@ -9878,6 +10070,7 @@ function detectDrawingNotes(txt) {
   const covered = new Set();
   for (const r of DRAW_PROCS) {
     if (!r.re.test(txt) || seen.has(r.label)) continue;
+    if (r.ferrous && notes.material && !matIsFerrous(notes.material)) continue; // 熱處理僅鐵系材質(圖框樣板字不套用於鋁/壓克力等)
     if (r.set) {
       const keys = Object.keys(r.set);
       if (r.generic && keys.every(k => covered.has(k))) continue; // 已有專門規則,略過泛用規則
@@ -10563,6 +10756,7 @@ function applyDrawing(auto, ov) {
   const anySurfaceSet = checkedSets.some(p => p.set['surface.on']);
   const anyCncSet = checkedSets.some(p => p.set['cnc.on']);
   const anyWeldSet = checkedSets.some(p => p.set['weld.on']);
+  const anyHeatSet = checkedSets.some(p => p.set['heat.on']);
   const is3D = d.kind === 'stl' || d.kind === 'step' || d.kind === 'stp';
   // 2D DXF:DWG 圖檔多為 CNC 塊材件。塊材材質、或 DWG 轉檔且材質未辨識、未勾選板金工藝時,以 CNC 估算
   const dxfAsBlock = d.kind === 'dxf' && (blockPart || (!!d.fromDwg && !matRow && !anySheetSet));
@@ -10573,9 +10767,13 @@ function applyDrawing(auto, ov) {
         const env = dxfStockEnvelope(g, blockPart ? nt.material : 's45c');
         quote.cnc.L = env.L; quote.cnc.W = env.W; quote.cnc.H = env.H;
         quote.cnc.removeVol = env.removeVol;
-        applied.push(`CNC 毛坯 ${env.L}×${env.W}×${env.H}(幾何+留量 ${DXF_STOCK.margin} mm)`);
+        applied.push(`CNC 毛坯 ${env.L}×${env.W}×${env.H}(幾何+留量 ${DXF_STOCK.margin} mm${env.hNc ? `,厚 ${env.H} 取 N_C 標註` : ''})`);
       }
       if (!quote.cnc.on) { quote.cnc.on = true; applied.push('CNC 啟用(2D 塊材件)'); }
+      if (anySurfaceSet && g.xLen > 0 && g.yLen > 0) {
+        quote.surface.area = Math.max(0.01, Math.round(2 * g.xLen * g.yLen / 1e4) / 100);
+        applied.push(`表面積 ${quote.surface.area} m²(雙面估算)`);
+      }
       quote.sheet.on = false;
     } else {
       quote.sheet.on = true;
@@ -10633,6 +10831,11 @@ function applyDrawing(auto, ov) {
   });
   if (blockPart && !anySheetSet && quote.sheet.on) { quote.sheet.on = false; applied.push('板金關閉(塊材件)'); }
   if (procDone.length) applied.push('製程 ' + procDone.length + ' 項');
+  if (anyHeatSet && quote.heat.on) {
+    const kg = quoteStockKg(quote);
+    if (kg > 0) { quote.heat.kg = kg; applied.push(`熱處理重量 ${kg} kg(毛坯體積×密度)`); }
+    else applied.push('熱處理已啟用,請填重量');
+  }
   if (auto) {
     if (is3D && !quote.cnc.on) { quote.cnc.on = true; applied.push('CNC 啟用(3D 件)'); }
     const autoSheet = anySheetSet || (d.kind === 'dxf' && !dxfAsBlock);
@@ -10642,6 +10845,7 @@ function applyDrawing(auto, ov) {
     if (!autoCnc && quote.cnc.on) { quote.cnc.on = false; offN++; }
     if (!anyWeldSet && quote.weld.on) { quote.weld.on = false; offN++; }
     if (!anySurfaceSet && quote.surface.on) { quote.surface.on = false; offN++; }
+    if (!anyHeatSet && quote.heat.on) { quote.heat.on = false; offN++; }
     if (offN) applied.push('關閉未標註製程 ' + offN + ' 張');
   }
   if (nt.tol) { quote.cnc.tol = nt.tol; applied.push('公差等級'); }
@@ -10687,7 +10891,10 @@ function renderMultiDetect(d) {
 }
 function batchSizeText(pg, nt) {
   const g = pg.geom;
-  if (pg.kind === 'dxf' && g) return `${fmt1(g.xLen)}×${fmt1(g.yLen)}`;
+  if (pg.kind === 'dxf' && g) {
+    const th = dxfNcThickness(g); // 厚度取標題欄 N_C 標註(與備料高度一致),無則僅顯示平面長×寬
+    return `${fmt1(g.xLen)}×${fmt1(g.yLen)}` + (th ? `×${fmt1(th)}` : '');
+  }
   if ((pg.kind === 'stl' || pg.kind === 'step' || pg.kind === 'stp') && g) return `${fmt1(g.xLen)}×${fmt1(g.yLen)}×${fmt1(g.zLen)}`;
   if (nt.size) return `${fmt1(nt.size.L)}×${fmt1(nt.size.W)}×${fmt1(nt.size.T)}`;
   if (nt.size2) return `${fmt1(nt.size2.L)}×${fmt1(nt.size2.W)}`;
@@ -10710,6 +10917,7 @@ function computeBatchRow(pg, i) {
     const hasSheet = sets.some(p => p.set['sheet.on']);
     const hasWeld = sets.some(p => p.set['weld.on']);
     const hasSurf = sets.some(p => p.set['surface.on']);
+    const hasHeat = sets.some(p => p.set['heat.on']);
     // 同頁多種表面處理時取「最後一項」,與套用(依序套用、後蓋前)保持一致
     const surfPs = sets.filter(p => p.set['surface.procId']);
     const surfP = surfPs.length ? surfPs[surfPs.length - 1] : null;
@@ -10735,6 +10943,7 @@ function computeBatchRow(pg, i) {
           q.cnc.L = env.L; q.cnc.W = env.W; q.cnc.H = env.H;
           q.cnc.removeVol = env.removeVol;
         }
+        if (hasSurf && geom.xLen > 0 && geom.yLen > 0) q.surface.area = Math.max(0.01, Math.round(2 * geom.xLen * geom.yLen / 1e4) / 100); // 雙面估算
       } else if (isDxf) {
         q.sheet.on = true;
         q.sheet.cutLen = Math.round(geom.cutLen);
@@ -10763,6 +10972,8 @@ function computeBatchRow(pg, i) {
       }
       q.weld.on = hasWeld;
       q.surface.on = hasSurf;
+      q.heat.on = hasHeat;
+      if (hasHeat) q.heat.kg = quoteStockKg(q); // 毛坯重量(與單張套用一致)
       if (surfP) q.surface.procId = surfP.set['surface.procId'];
       if (nt.tol) q.cnc.tol = nt.tol;
       if (nt.tol && nt.tol !== 'normal' && q.cnc.on && num(q.cnc.finishMin) === 0) q.cnc.finishMin = nt.tol === 'high' ? 10 : 5; // 與套用一致:精修工時預填
@@ -11195,6 +11406,10 @@ const RATE_SCHEMA = [
     { k:'rivetPerMin', label:'鉚接', unit:'元/min' },
     { k:'rivetMinPerPoint', label:'每鉚點時間', unit:'min' },
     { k:'rivetPcsPrice', label:'鉚釘單價', unit:'元/顆' }
+  ]},
+  { title:'熱處理', items:[
+    { k:'heatPerKg', label:'熱處理(淬火)', unit:'元/kg' },
+    { k:'heatMinCharge', label:'熱處理最低收費', unit:'元/批' }
   ]},
   { title:'組裝 / 管銷', items:[
     { k:'assemblyPerMin', label:'組裝人工', unit:'元/min' },
