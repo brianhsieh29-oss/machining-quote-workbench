@@ -419,6 +419,7 @@ footer.foot{max-width:1300px;margin:0 auto;padding:0 22px 28px;font-size:11px;co
                 </select>
               </label>
               <label class="field"><span>精加工時間 (min)</span><input data-k="cnc.finishMin" type="number" step="any"></label>
+              <label class="field"><span>大件面加工 (min, 毛坯表面)</span><input data-k="cnc.faceMin" type="number" step="any"></label>
               <label class="field"><span>裝夾次數</span><input data-k="cnc.setups" type="number" step="any"></label>
               <label class="field"><span>每次裝夾 (min)</span><input data-k="cnc.setupMin" type="number" step="any"></label>
               <label class="field"><span>換刀次數</span><input data-k="cnc.tools" type="number" step="any"></label>
@@ -662,7 +663,7 @@ footer.foot{max-width:1300px;margin:0 auto;padding:0 22px 28px;font-size:11px;co
     </section>
   </main>
 
-  <footer class="foot">機加工估價工作台 v3.5 · 單機執行、資料存於本機瀏覽器 · 預設費率與材料單價為參考起點,正式報價請依實際行情校正 · DWG 解析引擎 LibreDWG (GPL-3.0)</footer>
+  <footer class="foot">機加工估價工作台 v3.6 · 單機執行、資料存於本機瀏覽器 · 預設費率與材料單價為參考起點,正式報價請依實際行情校正 · DWG 解析引擎 LibreDWG (GPL-3.0)</footer>
 
   <div class="modal-mask" id="bomModal" hidden>
     <div class="modal">
@@ -8655,6 +8656,8 @@ const DEFAULT_SETTINGS = {
     rivetPerMin: 1, rivetMinPerPoint: 0.2, rivetPcsPrice: 0.05,
     assemblyPerMin: 0.8,
     heatPerKg: 8, heatMinCharge: 30,
+    bigFaceMinPerCm2: 0.2, smallPartKg: 0.05,
+    smallFinishMin: 8, smallSetups: 1, smallTools: 2, smallProgMin: 35,
     timeFactor: 1,
     overheadPct: 12, profitPct: 18, taxPct: 5
   },
@@ -8688,7 +8691,7 @@ function defaultQuote() {
     inspect:[],
     otf:{ die:0, jig:0, prog:0, sample:0, mode:'amortize' },
     sheet:{ on:true, matId:'spcc', t:1.5, L:400, W:300, method:'laser', cutLen:1400, holes:0, bends:6, setupMin:10 },
-    cnc:{ on:false, matId:'al6061', machine:'mill', tol:'normal', L:150, W:100, H:40, removeVol:180, mrr:'', finishMin:15, setups:2, setupMin:6, tools:4, toolMin:0.6, progMin:45 },
+    cnc:{ on:false, matId:'al6061', machine:'mill', tol:'normal', L:150, W:100, H:40, removeVol:180, mrr:'', finishMin:15, faceMin:0, setups:2, setupMin:6, tools:4, toolMin:0.6, progMin:45 },
     weld:{ on:false, weldLen:800, rivets:0, fixtureMin:30 },
     surface:{ on:false, procId:'powder', area:0.3 },
     heat:{ on:false, kg:0 },
@@ -8705,7 +8708,7 @@ function emptyQuote() {
     inspect:[],
     otf:{ die:'', jig:'', prog:'', sample:'', mode:'amortize' },
     sheet:{ on:false, matId:'spcc', t:'', L:'', W:'', method:'laser', cutLen:'', holes:'', bends:'', setupMin:'' },
-    cnc:{ on:false, matId:'al6061', machine:'mill', tol:'normal', L:'', W:'', H:'', removeVol:'', mrr:'', finishMin:'', setups:'', setupMin:'', tools:'', toolMin:'', progMin:'' },
+    cnc:{ on:false, matId:'al6061', machine:'mill', tol:'normal', L:'', W:'', H:'', removeVol:'', mrr:'', finishMin:'', faceMin:'', setups:'', setupMin:'', tools:'', toolMin:'', progMin:'' },
     weld:{ on:false, weldLen:'', rivets:'', fixtureMin:'' },
     surface:{ on:false, procId:'powder', area:'' },
     heat:{ on:false, kg:'' },
@@ -8894,7 +8897,8 @@ function compute(srcQuote, tfOverride, qtyOverride) {
     const roughMin = mrr > 0 ? num(c.removeVol) / mrr : 0;
     const TOL = { normal: 1, precision: 1.4, high: 1.9 };
     const tolF = TOL[c.tol] || 1;
-    const machMin = (roughMin + Math.max(0, num(c.finishMin)) + num(c.setups) * num(c.setupMin) + num(c.tools) * num(c.toolMin)) * tolF;
+    const faceMin = Math.max(0, num(c.faceMin)); // 大件面加工加成(分/件,不乘公差係數)
+    const machMin = (roughMin + Math.max(0, num(c.finishMin)) + num(c.setups) * num(c.setupMin) + num(c.tools) * num(c.toolMin)) * tolF + faceMin;
     const mach = machMin * rate;
     addVar('CNC', `CNC ${isMill ? '銑削' : '車削'}工時`, mach, true);
     tMinPer += machMin;
@@ -8902,7 +8906,8 @@ function compute(srcQuote, tfOverride, qtyOverride) {
     if (num(c.finishMin) > 0) addStep('CNC 精修', num(c.finishMin) * tolF, false);
     if (num(c.setups) > 0) addStep(`CNC 裝夾 ${num(c.setups)} 次`, num(c.setups) * num(c.setupMin) * tolF, false);
     if (num(c.tools) > 0) addStep(`CNC 換刀 ${num(c.tools)} 把`, num(c.tools) * num(c.toolMin) * tolF, false);
-    out.formulas.push(`CNC: 粗加工 ${num(c.removeVol)} cm³ ÷ ${mrr} cm³/min = ${roughMin.toFixed(1)} min;精修 ${num(c.finishMin)}、裝夾 ${num(c.setups)}×${num(c.setupMin)}、換刀 ${num(c.tools)}×${num(c.toolMin)}${tolF !== 1 ? `;公差係數 ×${tolF}` : ''} ⇒ ${machMin.toFixed(1)} min × ${rate} 元/min = ${fmt(mach)} 元/件`);
+    if (faceMin > 0) addStep('大件面加工', faceMin, false);
+    out.formulas.push(`CNC: 粗加工 ${num(c.removeVol)} cm³ ÷ ${mrr} cm³/min = ${roughMin.toFixed(1)} min;精修 ${num(c.finishMin)}、裝夾 ${num(c.setups)}×${num(c.setupMin)}、換刀 ${num(c.tools)}×${num(c.toolMin)}${tolF !== 1 ? `;公差係數 ×${tolF}` : ''}${faceMin > 0 ? `;大件面加工 ${faceMin.toFixed(1)} min` : ''} ⇒ ${machMin.toFixed(1)} min × ${rate} 元/min = ${fmt(mach)} 元/件`);
     if (num(c.progMin) > 0) {
       addFix('CNC', '程式準備', num(c.progMin) * rate, true);
       tMinFix += num(c.progMin);
@@ -9320,7 +9325,7 @@ function updateSnapInfo() {
 }
 
 $('#btnExportAll').addEventListener('click', () => {
-  const payload = Object.assign({ app:'機加工估價工作台', ver:'v3.5', exportedAt:new Date().toISOString() }, readAllData());
+  const payload = Object.assign({ app:'機加工估價工作台', ver:'v3.6', exportedAt:new Date().toISOString() }, readAllData());
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type:'application/json' });
   const fname = `機加工估價_全部資料_${new Date().toISOString().slice(0, 10)}.json`;
   const a = document.createElement('a');
@@ -10056,6 +10061,30 @@ function dxfStockEnvelope(g, matId) {
   return { L, W, H, removeVol, hNc: !!ncH };
 }
 
+/* 2D 塊材(CNC)自動估價加減項(2026-12-15 以 81M00365 全單 56 列校準):
+   (1) 大件面加工加成:毛坯六面表面積(cm²) × bigFaceMinPerCm2 → cnc.faceMin(分/件;壓克力不計,不乘公差係數);
+   (2) 小件簡化輔助工時:毛坯重量 < smallPartKg(kg) 時,精修/裝夾/換刀/程式準備改用小件值。
+   批次報價與單張套用共用此函式,確保兩路計價一致。 */
+function dxfAutoCnc(q, g, matId) {
+  const env = dxfStockEnvelope(g, matId);
+  q.cnc.L = env.L; q.cnc.W = env.W; q.cnc.H = env.H;
+  q.cnc.removeVol = env.removeVol;
+  const m = settings.materials.find(x => x.id === matId) || { density:7.85 };
+  const mass = env.L * env.W * env.H / 1e6 * num(m.density);
+  const R = settings.rates;
+  const faceCm2 = 2 * (env.L * env.W + env.L * env.H + env.W * env.H) / 100; // 毛坯六面表面積 cm²
+  q.cnc.faceMin = matId === 'acrylic' ? 0 : Math.max(0, faceCm2 * num(R.bigFaceMinPerCm2));
+  env.faceCm2 = faceCm2; env.faceMin = q.cnc.faceMin; env.mass = mass; env.small = false;
+  if (mass > 0 && mass < num(R.smallPartKg)) {
+    q.cnc.finishMin = num(R.smallFinishMin);
+    q.cnc.setups = num(R.smallSetups);
+    q.cnc.tools = num(R.smallTools);
+    q.cnc.progMin = num(R.smallProgMin);
+    env.small = true;
+  }
+  return env;
+}
+
 function matIsFerrous(id) {
   const m = settings.materials.find(x => x.id === id);
   return !!(m && num(m.density) >= 7); // 鐵系材質(鋼/模具鋼等密度 ≥ 7),鋁/壓克力/塑膠不適用熱處理
@@ -10764,10 +10793,10 @@ function applyDrawing(auto, ov) {
     if (dxfAsBlock) {
       if (!blockPart) { quote.cnc.matId = 's45c'; applied.push('材質未辨識,預設 S45C 塊材'); }
       if (g.xLen > 0 && g.yLen > 0) {
-        const env = dxfStockEnvelope(g, blockPart ? nt.material : 's45c');
-        quote.cnc.L = env.L; quote.cnc.W = env.W; quote.cnc.H = env.H;
-        quote.cnc.removeVol = env.removeVol;
+        const env = dxfAutoCnc(quote, g, blockPart ? nt.material : 's45c');
         applied.push(`CNC 毛坯 ${env.L}×${env.W}×${env.H}(幾何+留量 ${DXF_STOCK.margin} mm${env.hNc ? `,厚 ${env.H} 取 N_C 標註` : ''})`);
+        if (env.faceMin > 0) applied.push(`大件面加工 ${fmt1(env.faceMin)} min(毛坯表面 ${fmt(env.faceCm2)} cm²)`);
+        if (env.small) applied.push(`小件簡化輔助工時(毛坯 ${env.mass.toFixed(3)} kg)`);
       }
       if (!quote.cnc.on) { quote.cnc.on = true; applied.push('CNC 啟用(2D 塊材件)'); }
       if (anySurfaceSet && g.xLen > 0 && g.yLen > 0) {
@@ -10938,11 +10967,7 @@ function computeBatchRow(pg, i) {
       q.sheet.on = hasSheet || (!!mat && !blockPart);
       if (dxfBlock) {
         if (!mat) q.cnc.matId = 's45c';
-        if (geom.xLen > 0 && geom.yLen > 0) {
-          const env = dxfStockEnvelope(geom, q.cnc.matId);
-          q.cnc.L = env.L; q.cnc.W = env.W; q.cnc.H = env.H;
-          q.cnc.removeVol = env.removeVol;
-        }
+        if (geom.xLen > 0 && geom.yLen > 0) dxfAutoCnc(q, geom, q.cnc.matId);
         if (hasSurf && geom.xLen > 0 && geom.yLen > 0) q.surface.area = Math.max(0.01, Math.round(2 * geom.xLen * geom.yLen / 1e4) / 100); // 雙面估算
       } else if (isDxf) {
         q.sheet.on = true;
@@ -11416,6 +11441,14 @@ const RATE_SCHEMA = [
     { k:'overheadPct', label:'管理費', unit:'%' },
     { k:'profitPct', label:'利潤', unit:'%' },
     { k:'taxPct', label:'營業稅', unit:'%' }
+  ]},
+  { title:'2D 塊材自動估價', items:[
+    { k:'bigFaceMinPerCm2', label:'大件面加工加成(毛坯表面)', unit:'min/cm²' },
+    { k:'smallPartKg', label:'小件毛坯重量門檻', unit:'kg' },
+    { k:'smallFinishMin', label:'小件精修時間', unit:'min' },
+    { k:'smallSetups', label:'小件裝夾次數', unit:'次' },
+    { k:'smallTools', label:'小件換刀次數', unit:'把' },
+    { k:'smallProgMin', label:'小件程式準備', unit:'min' }
   ]},
   { title:'校正', items:[
     { k:'timeFactor', label:'製程工時係數', unit:'×' }
