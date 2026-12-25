@@ -678,7 +678,7 @@ footer.foot{max-width:1300px;margin:0 auto;padding:0 22px 28px;font-size:11px;co
           </div>
           <div id="trainImportInfo"></div>
           <div id="trainSrcBox"></div>
-          <label class="checkline"><input type="checkbox" id="trainEnabled" checked> 套用學習係數(關閉後估價回到未訓練基準,訓練資料保留)</label>
+          <label class="checkline"><input type="checkbox" id="trainEnabled" checked> 套用通過審核的學習係數(關閉後估價回到未訓練基準,訓練資料保留)</label>
           <p class="hint">支援 .xls(WPS / Excel 97-2003)、.xlsx、CSV 與 HTML 表格(如 WPS 匯出的「零件采购明细报表」)。系統自動尋找標題列,抓取零件編碼、未稅單價(優先「议价后未税单价」;無未稅價時以含稅單價 ÷ (1+稅率) 換算)、製品編碼、材質、供應商、下單日期;同一零件多筆取最新下單日;「加工性質 = 返修 / 返工」與「訂單狀態 = 取消 / 關閉」的列會略過。</p>
         </div>
       </div>
@@ -695,20 +695,20 @@ footer.foot{max-width:1300px;margin:0 auto;padding:0 22px 28px;font-size:11px;co
             <button type="button" class="btn" id="btnTrainDrawDir">選擇資料夾…</button>
             <button type="button" class="btn ghost" id="btnTrainDrawClear">清除訓練圖紙</button>
           </div>
-          <div class="dxf-status" id="trainDrawStatus" style="margin-top:8px">可一次選多個 2D / 3D 圖檔:PDF 多圖紙逐頁展開,或混合 DWG / DXF / STL / STEP;可匯入多批累積(同檔名再次匯入以新解析覆蓋舊紀錄),逐張以「未訓練基礎估價」計價並與廠商報價單比對學習;僅用於訓練,不覆蓋「報價試算」目前的報價與批次</div>
+          <div class="dxf-status" id="trainDrawStatus" style="margin-top:8px">可一次選多個 2D / 3D 圖檔;同零件 DWG/DXF 與 3D 會配對為一筆(以 2D 工藝計價,3D 不重複學習);圖紙未明示材質時可由廠商報價單輔助帶入,明確材質衝突仍排除;僅用於訓練,不覆蓋「報價試算」目前的報價與批次</div>
           <div id="trainDrawInfo"></div>
           <div id="trainDrawBox" style="margin-top:8px"></div>
-          <p class="hint">2D:DWG / DXF / PDF(文字標註);3D:STL(含體積與表面積)、STEP(包絡框)。每張圖紙以「未訓練基礎估價」計算(不含訓練係數、製程工時係數以 1 計),再以圖號 / 檔名對應廠商報價單「零件編碼」納入(工藝 × 公差)學習;材質欄可改選後即時重算並重新學習;支援重複匯入多批累積,同檔名以新解析覆蓋;訓練圖紙存於本機,匯出 / 匯入備份與快照會一併包含。</p>
+          <p class="hint">2D:DWG / DXF / PDF(文字標註);3D:STL(含體積與表面積)、STEP/STP(包絡框;移除量依實際包絡推估,不再沿用固定 180 cm³)。同零件一份 2D + 一份 3D 自動配對,以 2D 工藝計價且只學習一次。每張圖紙以「未訓練基礎估價」計算(不含訓練係數、製程工時係數以 1 計),再以圖號 / 檔名對應廠商報價單「零件編碼」納入(工藝 × 材質 × 尺寸帶)學習;材質欄可改選後即時重算並重新學習;支援重複匯入多批累積,同檔名以新解析覆蓋;訓練圖紙存於本機,匯出 / 匯入備份與快照會一併包含。</p>
         </div>
       </div>
       <div class="card">
         <div class="card-head">
-          <h2>學習基準(工藝 × 公差)</h2>
+          <h2>學習基準(工藝 × 材質 × 尺寸帶)</h2>
           <span class="tag" id="trainFactorsTag"></span>
         </div>
         <div class="card-body">
           <div id="trainFactors"></div>
-          <p class="hint">學習方式:以「訓練圖紙」、「批次報價」或「報價紀錄」中能對應到廠商報價單零件編碼(比對圖號 / 圖檔名)的項目為樣本,計算 比值 = 廠商未稅單價 ÷ 系統基礎估價(不含訓練係數、製程工時係數以 1 計);同組(工藝 × 公差)取中位數後向 1 收縮:K = exp(中位數 ln(比值) × n ÷ (n + 3)),並限制於 0.5–2.0。估價時 K 乘入直接成本(材料、工時、表面處理等),管理費、利潤、稅金同步重算;與費率頁的全域製程工時係數會相乘,建議擇一使用。</p>
+          <p class="hint">安全學習方式:每一筆都以廠商實際下單數量重算未訓練基礎估價(製程工時係數以 1 計),數量缺失、圖紙材質未確認或圖紙與廠商材質不一致會排除。先扣除材料、外購件、表面處理、熱處理與一次性費用,再計算對應工藝的加工成本比值;同組(工藝 × 材質 × 尺寸帶,CNC 以包絡體積 &lt;100 / 100–&lt;1000 / ≥1000 cm³ 分帶,公差已反映於基礎工時)以中位數與 MAD 過濾離群值,K = exp(中位數 ln(加工成本比值) × n ÷ (n + 3)),限制於 0.5–2.0。每組至少 3 筆有效樣本且穩健離散度不超過 1.35× 才會自動套用,否則只顯示觀察結果。舊版跨材質 K 全部停用。估價時 K 只乘入對應工藝加工成本,不再放大材料等固定成本;管理費、利潤、稅金同步重算。對比明細會列出總額、逐件加權絕對誤差、數量、審核狀態與排除原因。</p>
         </div>
       </div>
       <div class="card">
@@ -723,7 +723,7 @@ footer.foot{max-width:1300px;margin:0 auto;padding:0 22px 28px;font-size:11px;co
     </section>
   </main>
 
-  <footer class="foot">機加工估價工作台 v3.10 · 單機執行、資料存於本機瀏覽器 · 預設費率與材料單價為參考起點,正式報價請依實際行情校正 · DWG 解析引擎 LibreDWG (GPL-3.0)</footer>
+  <footer class="foot">機加工估價工作台 v3.11 · 單機執行、資料存於本機瀏覽器 · 預設費率與材料單價為參考起點,正式報價請依實際行情校正 · DWG 解析引擎 LibreDWG (GPL-3.0)</footer>
 
   <div class="modal-mask" id="bomModal" hidden>
     <div class="modal">
@@ -8874,7 +8874,7 @@ function quoteStockKg(q) {
 function compute(srcQuote, tfOverride, qtyOverride, opts) {
   const q0 = srcQuote || quote;
   const R = settings.rates;
-  const learn = (opts && opts.noTrain) ? null : trainFactorFor(q0); // 訓練基準校正(工藝 × 公差 學習係數);noTrain 時不套用
+  const learn = (opts && opts.noTrain) ? null : trainFactorFor(q0); // 訓練基準校正(工藝 × 材質 × 尺寸帶 學習係數);noTrain 時不套用
   const learnK = learn ? learn.k : 1;
   const TF = Math.max(0.1, tfOverride != null ? num(tfOverride, 1) : (num(R.timeFactor, 1) || 1));
   const qty = Math.max(1, Math.floor(num(qtyOverride != null ? qtyOverride : q0.qty, 1)) || 1);
@@ -9080,13 +9080,21 @@ function compute(srcQuote, tfOverride, qtyOverride, opts) {
   /* ---- 匯總 ---- */
   let trainInfo = null;
   if (learn && learnK !== 1) {
+    const learnCat = trainProcessCat(learn.proc);
     const baseDirectBatch = varPer * qty + fixedBatch;
     const basePreTax = baseDirectBatch * (1 + num(R.overheadPct) / 100) * (1 + num(R.profitPct) / 100);
-    out.lines.forEach(l => { l.per *= learnK; l.batch *= learnK; });
-    varPer *= learnK;
-    fixedBatch *= learnK;
-    out.formulas.push(`訓練基準校正:工藝「${learn.procLabel}」× 公差「${TOL_SHORT[learn.tol] || learn.tol}」→ 學習係數 ×${learnK.toFixed(3)}(依 ${learn.n} 筆廠商報價樣本,中位比值 ${num(learn.med, 1).toFixed(3)}×,已向 1 收縮);乘入直接成本,管理費、利潤、稅金同步重算。`);
-    trainInfo = { key: learn.key, proc: learn.proc, procLabel: learn.procLabel, tol: learn.tol, k: learnK, n: learn.n, med: learn.med, baseDirectBatch, basePreTax, baseUnitPre: basePreTax / qty };
+    let baseProcessBatch = 0;
+    out.lines.forEach(l => {
+      if (!learnCat || l.cat !== learnCat) return;
+      baseProcessBatch += l.batch;
+      l.per *= learnK;
+      l.batch *= learnK;
+    });
+    /* 只校正對應工藝;材料、外購件、表面處理、熱處理、一次性費用等維持原值 */
+    varPer = out.lines.reduce((sum, l) => sum + (l.fixed ? 0 : l.per), 0);
+    fixedBatch = out.lines.reduce((sum, l) => sum + (l.fixed ? l.batch : 0), 0);
+    out.formulas.push(`訓練基準校正:工藝「${learn.procLabel}」× 材質「${trainMatLabel(learn.mat)}」× 尺寸「${trainSizeLabel(learn.band)}」→ 加工成本係數 ×${learnK.toFixed(3)}(依 ${learn.n} 筆通過審核的同數量廠商樣本,加工成本中位比值 ${num(learn.med, 1).toFixed(3)}×,已向 1 收縮;公差已反映於基礎工時);只乘入「${learnCat}」加工成本,材料、外購件、表面處理、熱處理及一次性費用不放大,管理費、利潤、稅金同步重算。`);
+    trainInfo = { key: learn.key, proc: learn.proc, procLabel: learn.procLabel, tol: learn.tol, mat: learn.mat, band: learn.band, k: learnK, n: learn.n, med: learn.med, spread: learn.spread, rejected: learn.rejected, cat: learnCat, baseProcessBatch, baseDirectBatch, basePreTax, baseUnitPre: basePreTax / qty };
   }
   const directBatch = varPer * qty + fixedBatch;
   const directPer = directBatch / qty;
@@ -9408,7 +9416,7 @@ function updateSnapInfo() {
 }
 
 $('#btnExportAll').addEventListener('click', () => {
-  const payload = Object.assign({ app:'機加工估價工作台', ver:'v3.10', exportedAt:new Date().toISOString() }, readAllData());
+  const payload = Object.assign({ app:'機加工估價工作台', ver:'v3.11', exportedAt:new Date().toISOString() }, readAllData());
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type:'application/json' });
   const fname = `機加工估價_全部資料_${new Date().toISOString().slice(0, 10)}.json`;
   const a = document.createElement('a');
@@ -10202,6 +10210,39 @@ function dxfAutoCnc(q, g, matId) {
   return env;
 }
 
+/* 3D 包絡計價:STEP/STP 沒有實體體積,不得沿用 defaultQuote 的固定 180 cm³;
+   以實際包絡 × DXF_STOCK.frac 推估移除量。STL 有實體體積時仍以包絡減實體計算。 */
+function cncAuto3D(q, g, matId, kind) {
+  const L = Math.round(num(g.xLen) * 10) / 10;
+  const W = Math.round(num(g.yLen) * 10) / 10;
+  const H = Math.round(num(g.zLen) * 10) / 10;
+  if (L > 0) q.cnc.L = L;
+  if (W > 0) q.cnc.W = W;
+  if (H > 0) q.cnc.H = H;
+  const stockCm3 = Math.max(0, num(g.xLen) * num(g.yLen) * num(g.zLen) / 1000);
+  if (kind === 'stl') {
+    q.cnc.removeVol = Math.max(0, Math.round(stockCm3 - num(g.volume) / 1000));
+    q.surface.area = Math.max(0.01, Math.round(num(g.area) / 1e4) / 100);
+  } else {
+    q.cnc.removeVol = Math.max(1, Math.round(stockCm3 * DXF_STOCK.frac));
+    q.surface.area = Math.max(0.01, Math.round(2 * (num(g.xLen) * num(g.yLen) + num(g.xLen) * num(g.zLen) + num(g.yLen) * num(g.zLen)) / 1e4) / 100);
+  }
+  const m = settings.materials.find(x => x.id === matId) || { density:7.85 };
+  const mass = L * W * H / 1e6 * num(m.density);
+  const R = settings.rates;
+  const faceCm2 = 2 * (L * W + L * H + W * H) / 100;
+  q.cnc.faceMin = matId === 'acrylic' ? 0 : Math.max(0, faceCm2 * num(R.bigFaceMinPerCm2));
+  let small = false;
+  if (mass > 0 && mass < num(R.smallPartKg)) {
+    q.cnc.finishMin = num(R.smallFinishMin);
+    q.cnc.setups = num(R.smallSetups);
+    q.cnc.tools = num(R.smallTools);
+    q.cnc.progMin = num(R.smallProgMin);
+    small = true;
+  }
+  return { L, W, H, stockCm3, faceCm2, faceMin:q.cnc.faceMin, mass, small };
+}
+
 function matIsFerrous(id) {
   const m = settings.materials.find(x => x.id === id);
   return !!(m && num(m.density) >= 7); // 鐵系材質(鋼/模具鋼等密度 ≥ 7),鋁/壓克力/塑膠不適用熱處理
@@ -10938,17 +10979,10 @@ function applyDrawing(auto, ov) {
       }
     }
   } else if (d.kind === 'stl' || d.kind === 'step' || d.kind === 'stp') {
-    if (g.xLen > 0) quote.cnc.L = Math.round(g.xLen * 10) / 10;
-    if (g.yLen > 0) quote.cnc.W = Math.round(g.yLen * 10) / 10;
-    if (g.zLen > 0) quote.cnc.H = Math.round(g.zLen * 10) / 10;
-    applied.push('毛坯尺寸');
-    if (d.kind === 'stl') {
-      const stockCm3 = g.xLen * g.yLen * g.zLen / 1000;
-      const partCm3 = g.volume / 1000;
-      quote.cnc.removeVol = Math.max(0, Math.round(stockCm3 - partCm3));
-      quote.surface.area = Math.max(0.01, Math.round(g.area / 1e4) / 100);
-      applied.push('移除體積', '表面積');
-    }
+    const env = cncAuto3D(quote, g, blockPart ? nt.material : quote.cnc.matId, d.kind);
+    applied.push('毛坯尺寸', d.kind === 'stl' ? '移除體積(包絡減實體)' : '移除體積(包絡推估)', '表面積');
+    if (env.faceMin > 0) applied.push(`大件面加工 ${fmt1(env.faceMin)} min`);
+    if (env.small) applied.push(`小件簡化輔助工時(包絡 ${env.mass.toFixed(3)} kg)`);
     if (!quote.cnc.on) { quote.cnc.on = true; applied.push('CNC 啟用(3D 件)'); }
   }
   if (d.kind === 'pdf' && nt.size) {
@@ -11104,14 +11138,7 @@ function computeBatchRow(pg, i) {
       }
       if (is3D) {
         q.cnc.on = true;
-        if (geom.xLen > 0) q.cnc.L = Math.round(geom.xLen * 10) / 10;
-        if (geom.yLen > 0) q.cnc.W = Math.round(geom.yLen * 10) / 10;
-        if (geom.zLen > 0) q.cnc.H = Math.round(geom.zLen * 10) / 10;
-        if (pg.kind === 'stl') {
-          const stockCm3 = geom.xLen * geom.yLen * geom.zLen / 1000;
-          q.cnc.removeVol = Math.max(0, Math.round(stockCm3 - geom.volume / 1000));
-          q.surface.area = Math.max(0.01, Math.round(geom.area / 1e4) / 100);
-        }
+        cncAuto3D(q, geom, q.cnc.matId, pg.kind);
       }
       if (nt.size) {
         if (blockPart) { q.cnc.L = nt.size.L; q.cnc.W = nt.size.W; q.cnc.H = nt.size.T; }
@@ -11201,13 +11228,15 @@ function batchMatCell(r, i) {
 function setBatchRowMaterial(i, matId) {
   const row = batchRows && batchRows[i];
   if (!row || !row.pg) return;
+  row.pg.notes = row.pg.notes || {};
   row.pg.notes.material = matId || null;
   const wasActive = row.page === batchActivePage;
   batchRows[i] = computeBatchRow(row.pg, i);
-  const nr = batchRows[i];
   if (wasActive) applyDrawing(false, row.pg); // 主報價同步新材質單價
-  renderBatchRows(true);
-  recalc();
+  /* 材質是訓練樣本審核條件;已有廠商單時立即重學,避免舊材質樣本與 K 殘留 */
+  if (trainHasVendor()) trainRefresh(true);
+  else { renderBatchRows(true); recalc(); }
+  const nr = batchRows[i];
   toast(`第 ${nr.page} 張材質${matId && nr.mat ? '已改為 ' + nr.mat.name : '已還原(自動)'};未稅單價 ¥ ${nr.ok ? fmt(nr.calc.unitPre) : '—'}`);
 }
 /* 整份報價彙總:所有可計價圖紙的工藝成本、管理費、利潤、稅金(用於估價結果主卡與成本結構) */
@@ -12097,7 +12126,7 @@ $('#btnCopy').addEventListener('click', async () => {
   }
 });
 
-/* ================= 訓練校準:廠商報價單匯入 → 學習(工藝 × 公差)基準 ================= */
+/* ================= 訓練校準:廠商報價單匯入 → 學習(工藝 × 材質 × 尺寸帶)基準 ================= */
 const TRAIN_PROCS_LABEL = { cnc_mill:'CNC 銑削', cnc_lathe:'CNC 車削', sheet:'板金', weld:'焊接鉚接', assembly:'組裝', other:'其他' };
 const TRAIN_PROCS = ['cnc_mill','cnc_lathe','sheet','weld','assembly'];
 const TRAIN_TOL_ORDER = ['normal','precision','high'];
@@ -12127,7 +12156,25 @@ function trainFmt2(n) {
   sp[0] = sp[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   return (v < 0 ? '-' : '') + sp.join('.');
 }
-/* 依報價內容判斷(工藝 × 公差)分組 */
+/* 依報價內容判斷(工藝 × 材質 × 尺寸帶)分組。公差已在基礎 CNC 工時中反映,
+   不再切碎小樣本;材質必須隔離,避免單一預設材質的 3D 樣本污染其他材料。 */
+const TRAIN_SIZE_ORDER = ['S','M','L','any'];
+function trainSizeBand(q, proc) {
+  if (!q || (proc !== 'cnc_mill' && proc !== 'cnc_lathe')) return 'any';
+  const c = q.cnc || {};
+  const cm3 = num(c.L) * num(c.W) * num(c.H) / 1000;
+  if (!(cm3 > 0)) return 'any';
+  return cm3 < 100 ? 'S' : cm3 < 1000 ? 'M' : 'L';
+}
+function trainSizeLabel(band) {
+  return band === 'S' ? '小件 <100 cm³' : band === 'M' ? '中件 100–<1000 cm³' : band === 'L' ? '大件 ≥1000 cm³' : '未分帶';
+}
+function trainMatLabel(id) {
+  if (!id || id === 'unknown') return '未確認';
+  const mid = id === 'sus304' ? 'sus_b' : id === 'spcc' ? 'spcc_b' : id;
+  const m = settings.materials.find(x => x.id === mid);
+  return m ? m.name : id.toUpperCase();
+}
 function trainBucketOfQuote(q) {
   q = q || {};
   let proc = 'other';
@@ -12136,33 +12183,109 @@ function trainBucketOfQuote(q) {
   else if (q.weld && q.weld.on) proc = 'weld';
   else if (q.assembly && q.assembly.on) proc = 'assembly';
   const tol = (q.cnc && TOL_SHORT[q.cnc.tol]) ? q.cnc.tol : 'normal';
-  return { proc, tol, key: proc + '|' + tol };
+  const mat = trainQuoteMatId(q, proc) || 'unknown';
+  const band = trainSizeBand(q, proc);
+  return { proc, tol, mat, band, key: proc + '|' + mat + '|' + band };
 }
 /* compute() 取用:回傳目前報價應套用的學習係數(未啟用 / 無資料 / 係數為 1 時回 null) */
 function trainFactorFor(q) {
   if (!trainData || trainData.enabled === false) return null;
   const b = trainBucketOfQuote(q);
   const f = trainData.factors ? trainData.factors[b.key] : null;
-  if (!f || !(num(f.k, 0) > 0)) return null;
+  /* 舊版跨材質係數一律停用;須重新比對為模型 v3 並通過樣本數/離群/離散門檻 */
+  if (!f || f.model !== TRAIN_MODEL_VER || f.eligible !== true || !(num(f.k, 0) > 0)) return null;
   if (Math.abs(num(f.k, 1) - 1) < 0.0005) return null;
-  return { key: b.key, proc: b.proc, procLabel: TRAIN_PROCS_LABEL[b.proc] || b.proc, tol: b.tol, k: num(f.k, 1), n: num(f.n, 0), med: num(f.med, 1) };
+  return { key: b.key, proc: b.proc, procLabel: TRAIN_PROCS_LABEL[b.proc] || b.proc, tol: b.tol, mat: b.mat, band: b.band, k: num(f.k, 1), n: num(f.n, 0), med: num(f.med, 1), spread: num(f.spread, 1), rejected: num(f.rejected, 0) };
 }
-/* 學習:各組取 ln(廠商 ÷ 系統) 中位數,向 1 收縮(n/(n+3)),K 限制 0.5–2.0 */
+/* 學習:各組取 ln(目標加工成本 ÷ 系統加工成本) 中位數,向 1 收縮(n/(n+3)),K 限制 0.5–2.0 */
+const TRAIN_MODEL_VER = 3;
+const TRAIN_MIN_SAMPLES = 3;
+const TRAIN_MAX_SPREAD = Math.log(1.35);
+function trainMedian(xs) {
+  if (!xs.length) return 0;
+  const a = xs.slice().sort((x, y) => x - y), n = a.length;
+  return n % 2 ? a[(n - 1) / 2] : (a[n / 2 - 1] + a[n / 2]) / 2;
+}
+function trainProcessCat(proc) {
+  return proc === 'cnc_mill' || proc === 'cnc_lathe' ? 'CNC' :
+         proc === 'sheet' ? '板金' : proc === 'weld' ? '焊接鉚接' :
+         proc === 'assembly' ? '組裝' : '';
+}
+function trainMatFamily(id) {
+  return id === 'sus_b' ? 'sus304' : id === 'spcc_b' ? 'spcc' : (id || '');
+}
+function trainVendorMatId(txt) {
+  const s = String(txt || '');
+  if (!s) return '';
+  for (const r of DRAW_MATS) { if (r.re.test(s)) return trainMatFamily(r.id); }
+  return '';
+}
+function trainVendorDrawMatId(txt) {
+  const s = String(txt || '');
+  if (!s) return '';
+  for (const r of DRAW_MATS) { if (r.re.test(s)) return r.id; }
+  return '';
+}
+function trainQuoteMatId(q, proc) {
+  if (!q) return '';
+  if (proc === 'sheet') return trainMatFamily(q.sheet && q.sheet.matId);
+  if (proc === 'cnc_mill' || proc === 'cnc_lathe') return trainMatFamily(q.cnc && q.cnc.matId);
+  if (q.cnc && q.cnc.on) return trainMatFamily(q.cnc.matId);
+  if (q.sheet && q.sheet.on) return trainMatFamily(q.sheet.matId);
+  return '';
+}
+/* 以廠商實際下單數量重算未訓練基礎估價，並分開「可校正加工成本」與材料/外購等固定成本 */
+function trainBaseMetrics(q, qty, proc) {
+  const c = compute(q, 1, qty, { noTrain: true });
+  const cat = trainProcessCat(proc);
+  let processBase = 0, otherBase = 0;
+  c.lines.forEach(l => {
+    if (cat && l.cat === cat) processBase += num(l.per);
+    else otherBase += num(l.per);
+  });
+  const markup = (1 + num(settings.rates.overheadPct) / 100) * (1 + num(settings.rates.profitPct) / 100);
+  return { base: c.unitPre, qty: c.qty, processBase, otherBase, markup };
+}
+/* 模型 v3:同數量、同材質、同尺寸帶才可比；只學習對應工藝加工成本，至少 3 筆且同組差異收斂才自動套用 */
 function trainComputeFactors(samples) {
   const groups = {};
   (samples || []).forEach(s => {
-    if (!s || !(s.base > 0) || !(s.price > 0)) return;
+    if (!s) return;
+    s.used = false;
+    if (s.valid === false || !(s.base > 0) || !(s.price > 0) || !(s.processBase > 0) || !(s.processRatio > 0) || !isFinite(s.processRatio)) return;
     if (!groups[s.key]) groups[s.key] = [];
-    groups[s.key].push(Math.log(s.price / s.base));
+    groups[s.key].push(s);
   });
   const out = {};
   Object.keys(groups).forEach(key => {
-    const xs = groups[key].slice().sort((a, b) => a - b);
+    const all = groups[key];
+    const xs0 = all.map(s => Math.log(s.processRatio));
+    const med0 = trainMedian(xs0);
+    const mad0 = trainMedian(xs0.map(x => Math.abs(x - med0)));
+    /* 穩健離群過濾:至少保留 1.5 倍內的常見差異,MAD 大時再依資料放寬 */
+    const gate = Math.max(Math.log(1.5), 2.5 * 1.4826 * mad0);
+    const keep = all.filter(s => Math.abs(Math.log(s.processRatio) - med0) <= gate + 1e-12);
+    all.forEach(s => {
+      s.used = keep.indexOf(s) >= 0;
+      if (s.valid !== false) s.note = s.used ? '' : '離群樣本,未納入學習';
+    });
+    const xs = keep.map(s => Math.log(s.processRatio));
     const n = xs.length;
-    const med = n % 2 ? xs[(n - 1) / 2] : (xs[n / 2 - 1] + xs[n / 2]) / 2;
+    const med = trainMedian(xs);
+    const spread = n ? 1.4826 * trainMedian(xs.map(x => Math.abs(x - med))) : 0;
     let k = Math.exp(med * n / (n + 3));
     k = Math.max(0.5, Math.min(2, k));
-    out[key] = { k: Math.round(k * 1000) / 1000, n, med: Math.round(Math.exp(med) * 1000) / 1000 };
+    let eligible = n >= TRAIN_MIN_SAMPLES && spread <= TRAIN_MAX_SPREAD;
+    let reason = '';
+    if (n < TRAIN_MIN_SAMPLES) { eligible = false; reason = '有效樣本不足 ' + TRAIN_MIN_SAMPLES + ' 筆,僅觀察未套用'; }
+    else if (spread > TRAIN_MAX_SPREAD) { eligible = false; reason = '同組樣本差異過大(約 ' + Math.exp(spread).toFixed(2) + '×),未套用'; }
+    out[key] = {
+      model: TRAIN_MODEL_VER, k: Math.round(k * 1000) / 1000, n,
+      med: Math.round(Math.exp(med) * 1000) / 1000,
+      rawN: all.length, rejected: all.length - n,
+      spread: Math.round(Math.exp(spread) * 1000) / 1000,
+      eligible, reason
+    };
   });
   return out;
 }
@@ -12191,7 +12314,7 @@ function trainSamples() {
     let base = 0;
     try { base = compute(r.q, 1, r.qty, { noTrain: true }).unitPre; } catch (e) { base = 0; }
     if (!(base > 0)) return;
-    const info = { id: 'b' + (sid++), proc: b.proc, tol: b.tol, key: b.key, base, qty: r.qty, src: 'batch', file: r.file || '' };
+    const info = { id: 'b' + (sid++), proc: b.proc, tol: b.tol, matGroup: b.mat, band: b.band, key: b.key, base, qty: r.qty, src: 'batch', file: r.file || '', q: r.q, matKnown: !!(r.nt && r.nt.material) };
     const toks = [];
     if (r.nt && r.nt.partNo) { const t = trainNorm(r.nt.partNo); if (t.length >= 4) toks.push(t); }
     trainTokens(r.file || '').forEach(t => { if (toks.indexOf(t) < 0) toks.push(t); });
@@ -12208,7 +12331,7 @@ function trainSamples() {
     let base = 0;
     try { base = compute(r.q, 1, r.qty, { noTrain: true }).unitPre; } catch (e) { base = 0; }
     if (!(base > 0)) return;
-    const info = { id: 'd' + di, rid: di, proc: b.proc, tol: b.tol, key: b.key, base, qty: r.qty, src: 'tdraw', file: r.file || '' };
+    const info = { id: 'd' + di, rid: di, proc: b.proc, tol: b.tol, matGroup: b.mat, band: b.band, key: b.key, base, qty: r.qty, src: 'tdraw', file: r.file || '', q: r.q, matKnown: !!(r.nt && r.nt.material) };
     const toks = [];
     if (r.nt && r.nt.partNo) { const t = trainNorm(r.nt.partNo); if (t.length >= 4) toks.push(t); }
     trainTokens(r.file || '').forEach(t => { if (toks.indexOf(t) < 0) toks.push(t); });
@@ -12224,7 +12347,7 @@ function trainSamples() {
     if (!(base > 0)) return;
     const no = trainNorm(h.partNo);
     if (no.length < 3) return;
-    addSys([no], { id: 'h' + (hi + '-' + Date.now()), proc: b.proc, tol: b.tol, key: b.key, base, qty: num(q.qty), src: 'hist', file: '' });
+    addSys([no], { id: 'h' + (hi + '-' + Date.now()), proc: b.proc, tol: b.tol, matGroup: b.mat, band: b.band, key: b.key, base, qty: num(q.qty), src: 'hist', file: '', q, matKnown: true });
   });
   const used = {};
   const out = [];
@@ -12234,18 +12357,45 @@ function trainSamples() {
     if (!info || used[info.id]) return;
     if (!(num(v.price, 0) > 0) || !(info.base > 0)) return;
     used[info.id] = 1;
+    const price = num(v.price, 0);
+    const vendorQty = Math.max(0, Math.floor(num(v.qty, 0)));
+    let metrics = null;
+    if (vendorQty > 0 && info.q) {
+      try { metrics = trainBaseMetrics(info.q, vendorQty, info.proc); } catch (e) { metrics = null; }
+    }
+    const base = metrics ? metrics.base : info.base;
+    const processBase = metrics ? metrics.processBase : 0;
+    const otherBase = metrics ? metrics.otherBase : 0;
+    const markup = metrics ? metrics.markup : 1;
+    const targetProcess = price / markup - otherBase;
+    const processRatio = processBase > 0 ? targetProcess / processBase : 0;
+    let valid = true, reason = '';
+    if (!(vendorQty > 0)) { valid = false; reason = '廠商報價缺少有效下單數量,無法同數量比價'; }
+    else if (!metrics) { valid = false; reason = '無法依廠商數量重算系統基礎估價'; }
+    else {
+      const vm = trainVendorMatId(v.mat || ''), qm = trainQuoteMatId(info.q, info.proc);
+      if ((info.src === 'tdraw' || info.src === 'batch') && !info.matKnown) { valid = false; reason = '圖紙未明示材質,請在材質欄選取;3D 預設材質不納入學習'; }
+      else if (vm && qm && vm !== qm) { valid = false; reason = '材質不一致(圖紙/紀錄 ' + qm + '、廠商 ' + vm + '),請先更正材質'; }
+      else if (!(processBase > 0)) { valid = false; reason = '找不到可校正的對應工藝加工成本'; }
+      else if (!(targetProcess > 0) || !(processRatio > 0) || !isFinite(processRatio)) { valid = false; reason = '廠商價低於材料/外購等固定成本或比值無效,請人工核價'; }
+    }
     out.push({
       no: v.no, prod: v.prod || '', mat: v.mat || '', name: v.name || '', supplier: v.supplier || '',
-      price: num(v.price, 0), date: v.date || '', proc: info.proc, tol: info.tol, key: info.key,
-      base: info.base, qty: info.qty, src: info.src, file: info.file, rid: info.rid
+      price, date: v.date || '', proc: info.proc, tol: info.tol, matGroup: info.matGroup, band: info.band, key: info.key,
+      base, qty: vendorQty || info.qty, vendorQty, sourceQty: info.qty,
+      processBase, otherBase, markup, targetProcess, processRatio,
+      valid, reason, note: reason, used: false,
+      src: info.src, file: info.file, rid: info.rid
     });
   });
   const po = k => { const i = TRAIN_PROCS.indexOf(k); return i < 0 ? 99 : i; };
-  out.sort((a, b) => (po(a.proc) - po(b.proc)) || (TRAIN_TOL_ORDER.indexOf(a.tol) - TRAIN_TOL_ORDER.indexOf(b.tol)) || (a.no < b.no ? -1 : a.no > b.no ? 1 : 0));
+  out.sort((a, b) => (po(a.proc) - po(b.proc)) || (String(a.matGroup || '').localeCompare(String(b.matGroup || ''))) || (TRAIN_SIZE_ORDER.indexOf(a.band) - TRAIN_SIZE_ORDER.indexOf(b.band)) || (TRAIN_TOL_ORDER.indexOf(a.tol) - TRAIN_TOL_ORDER.indexOf(b.tol)) || (a.no < b.no ? -1 : a.no > b.no ? 1 : 0));
   return out;
 }
 function trainLearnFromCurrent() {
   if (!trainData) trainData = trainDefault();
+  trainData.draws = trainPairDrawings(trainData.draws || []).rows;
+  trainAutoFillMaterials();
   const s = trainSamples();
   trainData.samples = s;
   trainData.factors = trainComputeFactors(s);
@@ -12265,13 +12415,15 @@ function trainRefresh(silent) {
   renderTrain();
   if (!silent) {
     const keys = Object.keys(trainData.factors || {}).length;
-    toast(`已重新比對學習:${trainData.samples.length} 筆樣本、${keys} 組(工藝 × 公差)基準`);
+    const active = Object.keys(trainData.factors || {}).filter(k => trainData.factors[k].model === TRAIN_MODEL_VER && trainData.factors[k].eligible === true).length;
+    const usedN = (trainData.samples || []).filter(s => s.used).length;
+    toast(`已重新比對:${trainData.samples.length} 筆對應、${usedN} 筆納入、${active}/${keys} 組通過審核`);
   }
 }
 
 /* ---------- 訓練圖紙(2D / 3D 多批量):存精簡頁資料於 trainData.draws,基礎估價即時重算 ---------- */
 const TRAIN_DRAW_LIMIT = 1000;
-const TRAIN_DRAW_STATUS_DEFAULT = '可一次選多個 2D / 3D 圖檔:PDF 多圖紙逐頁展開,或混合 DWG / DXF / STL / STEP;可匯入多批累積(同檔名再次匯入以新解析覆蓋舊紀錄),逐張以「未訓練基礎估價」計價並與廠商報價單比對學習;僅用於訓練,不覆蓋「報價試算」目前的報價與批次';
+const TRAIN_DRAW_STATUS_DEFAULT = '可一次選多個 2D / 3D 圖檔:PDF 多圖紙逐頁展開,或混合 DWG / DXF / STL / STEP;同零件 DWG/DXF 與 3D 會配對為一筆(以 2D 工藝計價,3D 不重複學習);圖紙未明示材質時可由廠商報價單輔助帶入,明確材質衝突仍排除;可匯入多批累積(同檔名再次匯入以新解析覆蓋舊紀錄),逐張以「未訓練基礎估價」計價並與廠商報價單比對學習;僅用於訓練,不覆蓋「報價試算」目前的報價與批次';
 function trainDrawExtOk(name) {
   const ext = (String(name || '').split('.').pop() || '').toLowerCase();
   return ext === 'dwg' || ext === 'dxf' || ext === 'pdf' || ext === 'stl' || ext === 'step' || ext === 'stp';
@@ -12279,12 +12431,78 @@ function trainDrawExtOk(name) {
 function trainSourceLabel(src) {
   return src === 'batch' ? '批次報價' : src === 'tdraw' ? '訓練圖紙' : '報價紀錄';
 }
+function trainVendorForDrawing(pg) {
+  if (!trainHasVendor()) return null;
+  const toks = [];
+  if (pg && pg.notes && pg.notes.partNo) { const t = trainNorm(pg.notes.partNo); if (t.length >= 4) toks.push(t); }
+  trainTokens(pg && pg.file || '').forEach(t => { if (toks.indexOf(t) < 0) toks.push(t); });
+  return (trainData.vendor || []).find(v => toks.indexOf(trainNorm(v && v.no)) >= 0) || null;
+}
+/* 只有「圖紙未明示材質」才可由廠商紀錄輔助帶入;圖面明確材質與廠商衝突時保留排除。 */
+function trainAutoFillMaterials() {
+  if (!trainHasVendor() || !trainData || !Array.isArray(trainData.draws)) return 0;
+  let changed = 0;
+  trainData.draws.forEach(pg => {
+    if (!pg) return;
+    const nt = pg.notes || (pg.notes = { procs:[] });
+    if (nt.material) return;
+    const v = trainVendorForDrawing(pg);
+    const mid = v ? trainVendorDrawMatId(v.mat || '') : '';
+    const m = mid ? settings.materials.find(x => x.id === mid) : null;
+    if (!m) return;
+    nt.material = m.id;
+    nt.matSource = 'vendor';
+    nt.matLabel = '廠商報價:' + String(v.mat || m.name);
+    if (!Array.isArray(nt.procs)) nt.procs = [];
+    changed++;
+  });
+  return changed;
+}
+function trainDrawingPartKey(pg) {
+  if (!pg) return '';
+  if (pg.notes && pg.notes.partNo) { const p = trainNorm(pg.notes.partNo); if (p.length >= 4) return p; }
+  const toks = trainTokens(pg.file || '');
+  const v = trainVendorForDrawing(pg);
+  if (v) return trainNorm(v.no);
+  return toks.length ? toks[toks.length - 1] : '';
+}
+/* 同零件一份 2D + 一份 3D 配對成一筆;2D 保留圖面材質/公差/工藝,
+   3D 檔名留下追蹤但不重複學習。無法唯一配對時各自保留,不猜測合併。 */
+function trainPairDrawings(rows) {
+  const groups = {};
+  (rows || []).forEach((pg, i) => {
+    if (!pg) return;
+    const is2D = pg.kind === 'dxf' && !!pg.geom;
+    const is3D = pg.kind === 'stl' || pg.kind === 'step' || pg.kind === 'stp';
+    if (!is2D && !is3D) return;
+    const key = trainDrawingPartKey(pg);
+    if (!key) return;
+    if (!groups[key]) groups[key] = [];
+    groups[key].push({ pg, i, is2D, is3D });
+  });
+  const use = {}, skip = {};
+  let pairs = 0;
+  Object.keys(groups).forEach(key => {
+    const g = groups[key];
+    if (g.length !== 2) return;
+    const a2 = g.filter(x => x.is2D), a3 = g.filter(x => x.is3D);
+    if (a2.length !== 1 || a3.length !== 1) return;
+    const p2 = a2[0], p3 = a3[0];
+    use[p2.i] = Object.assign({}, p2.pg, { pairedFile:p3.pg.file || '', pairedKind:p3.pg.kind || '' });
+    skip[p3.i] = true;
+    pairs++;
+  });
+  const out = [];
+  (rows || []).forEach((pg, i) => { if (!skip[i]) out.push(use[i] || pg); });
+  return { rows:out, pairs };
+}
 /* 精簡訓練圖紙的備註(只留 computeBatchRow / 顯示會用到的欄位,移除 tolHits 等易膨脹資料) */
 function trainDrawCompactNotes(nt) {
   if (!nt) return null;
   const o = {};
   if (nt.material) o.material = nt.material;
   if (nt.matLabel) o.matLabel = nt.matLabel;
+  if (nt.matSource) o.matSource = nt.matSource;
   o.procs = (nt.procs || []).map(p => ({ label: p.label, cat: p.cat, set: p.set ? JSON.parse(JSON.stringify(p.set)) : null }));
   if (nt.tol) o.tol = nt.tol;
   if (nt.qty != null) o.qty = nt.qty;
@@ -12305,7 +12523,7 @@ function trainDrawCompactPg(pg) {
     else if (pg.kind === 'stl') geom = { xLen: num(g.xLen), yLen: num(g.yLen), zLen: num(g.zLen), volume: num(g.volume), area: num(g.area), tri: num(g.tri) };
     else geom = { xLen: num(g.xLen), yLen: num(g.yLen), zLen: num(g.zLen) };
   }
-  return { kind: pg.kind, fromDwg: !!pg.fromDwg, file: pg.file || '', srcPage: pg.srcPage || 1, notes: trainDrawCompactNotes(pg.notes), geom };
+  return { kind: pg.kind, fromDwg: !!pg.fromDwg, file: pg.file || '', pairedFile: pg.pairedFile || '', pairedKind: pg.pairedKind || '', srcPage: pg.srcPage || 1, notes: trainDrawCompactNotes(pg.notes), geom };
 }
 function trainDrawRows() {
   const arr = (trainData && Array.isArray(trainData.draws)) ? trainData.draws : [];
@@ -12314,17 +12532,21 @@ function trainDrawRows() {
 function trainDrawMatCell(r, i) {
   if (!r || !r.ok) return '<span class="muted">未辨識</span>';
   const curType = r.mat ? r.mat.type : 'block';
-  const curId = r.mat ? r.mat.id : '';
+  const explicit = !!(r.nt && r.nt.material);
+  const curId = explicit && r.mat ? r.mat.id : '';
   const opts = settings.materials.filter(m => m.type === curType);
   const list = `<option value=""${curId ? '' : ' selected'}>未辨識(auto)</option>` +
     opts.map(m => `<option value="${esc(m.id)}"${m.id === curId ? ' selected' : ''}>${esc(m.name)}</option>`).join('');
-  return `<select class="matsel" data-tdrawmat="${i}" title="可修正此張訓練圖紙材質:改選後以新材質重算基礎估價,並重新學習">${list}</select>`;
+  const src = r.nt && r.nt.matSource === 'vendor' ? '<br><span class="hint">廠商單帶入</span>' : '';
+  const title = r.nt && r.nt.matSource === 'vendor' ? '圖紙未明示材質,已由對應廠商報價紀錄帶入;可手動改選' : '可修正此張訓練圖紙材質:改選後以新材質重算基礎估價,並重新學習';
+  return `<select class="matsel" data-tdrawmat="${i}" title="${esc(title)}">${list}</select>${src}`;
 }
 function trainDrawSetMaterial(i, matId) {
   const pg = trainData.draws && trainData.draws[i];
   if (!pg) return;
   if (!pg.notes) pg.notes = {};
   pg.notes.material = matId || null;
+  pg.notes.matSource = matId ? 'manual' : '';
   trainRefresh(true);
   let r = null;
   try { r = computeBatchRow(pg, i); } catch (e) { r = null; }
@@ -12375,30 +12597,37 @@ async function trainImportDrawings(files) {
     toast('訓練圖紙匯入失敗:' + (errors[0] || '沒有可計價的圖紙'));
     return;
   }
-  // 合併:同檔名以新解析覆蓋舊紀錄,不同檔名累積(支援多批)
+  // 合併:同檔名以新解析覆蓋舊紀錄,不同檔名累積(支援多批);同零件 2D/3D 唯一配對後只學習一次
   const keep = (trainData.draws || []).filter(pg => !pg || !parsedNames[pg.file || '']);
   let merged = keep.concat(fresh);
+  const paired = trainPairDrawings(merged);
+  merged = paired.rows;
   let dropped = 0;
   if (merged.length > TRAIN_DRAW_LIMIT) { dropped = merged.length - TRAIN_DRAW_LIMIT; merged = merged.slice(0, TRAIN_DRAW_LIMIT); }
   trainData.draws = merged;
   trainRefresh(true);
   const drawsN = trainData.draws.length;
+  const autoMatN = trainData.draws.filter(pg => pg && pg.notes && pg.notes.matSource === 'vendor').length;
   const sAll = trainData.samples || [];
   const sDraw = sAll.filter(s => s.src === 'tdraw').length;
+  const sUsed = sAll.filter(s => s.used).length;
   const keys = Object.keys(trainData.factors || {}).length;
+  const active = Object.keys(trainData.factors || {}).filter(k => trainData.factors[k].model === TRAIN_MODEL_VER && trainData.factors[k].eligible === true).length;
   if (st) {
-    st.textContent = (errors.length ? '⚠ ' : '✓ ') + `已解析 ${parsedN} 個圖檔 → ${totalPages} 張圖紙,可計價 ${fresh.length} 張${skipped ? `,略過 ${skipped} 張` : ''};訓練圖紙共 ${drawsN} 張`;
+    st.textContent = (errors.length ? '⚠ ' : '✓ ') + `已解析 ${parsedN} 個圖檔 → ${totalPages} 張圖紙,可計價 ${fresh.length} 張${skipped ? `,略過 ${skipped} 張` : ''}${paired.pairs ? `,2D/3D 配對 ${paired.pairs} 組` : ''};訓練圖紙共 ${drawsN} 張`;
     st.style.color = errors.length ? '#b45309' : 'var(--ok)';
   }
   if (info) {
     let h = `<div class="dl-note"><b>訓練圖紙解析完成</b>:${parsedN} 個圖檔 → ${totalPages} 張圖紙,可計價 ${fresh.length} 張${skipped ? `、未辨識或無法計價 ${skipped} 張(已略過)` : ''};目前訓練圖紙共 ${drawsN} 張。`;
-    h += `<br>與廠商報價單比對:訓練圖紙樣本 ${sDraw} 筆${sDraw ? '' : (trainHasVendor() ? '、沒有對應到廠商零件(請確認圖檔名或圖號含零件編碼)' : '、尚未匯入廠商報價單(匯入後會自動比對學習)')};學習基準共 ${keys} 組(全部來源樣本 ${sAll.length} 筆)。`;
+    if (paired.pairs) h += `<br>同零件 2D / 3D 已配對 ${paired.pairs} 組:以 2D 圖面材質、公差與工藝計價,3D 僅留檔名追蹤,不重複學習。`;
+    if (autoMatN) h += `<br>圖紙未明示材質的 ${autoMatN} 張已由廠商報價紀錄輔助帶入並標示來源;圖面明確材質與廠商不一致時仍排除,不會自動覆寫。`;
+    h += `<br>與廠商報價單比對:訓練圖紙對應 ${sDraw} 筆${sDraw ? '' : (trainHasVendor() ? '、沒有對應到廠商零件(請確認圖檔名或圖號含零件編碼)' : '、尚未匯入廠商報價單(匯入後會自動比對學習)')};全部來源 ${sAll.length} 筆對應、${sUsed} 筆納入,${active}/${keys} 組基準可套用。每筆以廠商下單數量重算,材質不一致、數量缺失與離群樣本不會自動學習。`;
     if (dropped) h += `<br>已達訓練圖紙上限 ${TRAIN_DRAW_LIMIT} 張,超出 ${dropped} 張未加入。`;
     h += '</div>';
     if (errors.length) h += `<div class="warn bad">解析失敗 ${errors.length} 個:${esc(errors.slice(0, 6).join(';'))}${errors.length > 6 ? ' …' : ''}</div>`;
     info.innerHTML = h;
   }
-  toast(`訓練圖紙:可計價 ${fresh.length} 張、對應樣本 ${sDraw} 筆、${keys} 組學習基準`);
+  toast(`訓練圖紙:可計價 ${fresh.length} 張、對應 ${sDraw} 筆、納入 ${sUsed} 筆、${active} 組可套用`);
 }
 
 /* ---------- Excel 解析:CFB(OLE2) + BIFF8(.xls,純函式無外部相依) ---------- */
@@ -12980,11 +13209,13 @@ async function trainImportFile(f) {
     if (trainData.enabled == null) trainData.enabled = true;
     trainRefresh(true);
     const matched = trainData.samples.length;
+    const usedN = (trainData.samples || []).filter(s => s.used).length;
     const keys = Object.keys(trainData.factors || {}).length;
+    const active = Object.keys(trainData.factors || {}).filter(k => trainData.factors[k].model === TRAIN_MODEL_VER && trainData.factors[k].eligible === true).length;
     if (info) {
-      info.innerHTML = `<div class="dl-note"><b>已匯入「${esc(f.name)}」</b>:${ex.recs.length} 個零件有效報價(資料列 ${ex.dataRows}、重複取最新 ${ex.dup}、略過 ${ex.skipped}、無單價 ${ex.noPrice}),取價欄位「${esc(ex.priceHeader)}」。<br>比對訓練圖紙 / 批次報價 / 報價紀錄後:${matched} 筆樣本對應到廠商零件、學到 ${keys} 組(工藝 × 公差)基準${matched ? '' : ';目前沒有可對應的報價項目,請按下方「一鍵導入訓練圖紙」匯入 2D / 3D 圖(或在「報價試算」批次報價、在「報價紀錄」保存含圖號的報價),再按「重新比對學習」'}。</div>`;
+      info.innerHTML = `<div class="dl-note"><b>已匯入「${esc(f.name)}」</b>:${ex.recs.length} 個零件有效報價(資料列 ${ex.dataRows}、重複取最新 ${ex.dup}、略過 ${ex.skipped}、無單價 ${ex.noPrice}),取價欄位「${esc(ex.priceHeader)}」。<br>比對訓練圖紙 / 批次報價 / 報價紀錄後:${matched} 筆對應、${usedN} 筆通過樣本審核、${active}/${keys} 組基準可套用;每一筆均改用廠商實際下單數量重算,材質不一致或數量缺失會排除${matched ? '' : ';目前沒有可對應的報價項目,請按下方「一鍵導入訓練圖紙」匯入 2D / 3D 圖(或在「報價試算」批次報價、在「報價紀錄」保存含圖號的報價),再按「重新比對學習」'}。</div>`;
     }
-    toast(`已匯入廠商報價單:${ex.recs.length} 個零件、${matched} 筆樣本、${keys} 組學習基準`);
+    toast(`已匯入廠商報價單:${ex.recs.length} 個零件、${matched} 筆對應、${usedN} 筆納入、${active} 組可套用`);
   } catch (err) {
     const msg = err && err.message ? err.message : String(err);
     if (info) info.innerHTML = `<div class="warn bad">匯入失敗:${esc(msg)}</div>`;
@@ -13042,12 +13273,16 @@ function renderTrain() {
         const r = rows[i];
         if (!r) continue;
         const pg = draws[i] || {};
-        let base = 0;
-        if (r.ok && r.q) { try { base = compute(r.q, 1, r.qty, { noTrain: true }).unitPre; } catch (e) { base = 0; } }
-        const b = r.ok && r.q ? trainBucketOfQuote(r.q) : null;
         const smp = ridMap[i];
+        let base = smp && smp.base > 0 ? smp.base : 0;
+        if (!base && r.ok && r.q) { try { base = compute(r.q, 1, r.qty, { noTrain: true }).unitPre; } catch (e) { base = 0; } }
+        const b = r.ok && r.q ? trainBucketOfQuote(r.q) : null;
         const ratio = smp && smp.base > 0 ? smp.price / smp.base : 0;
-        h += `<tr><td>${esc(pg.file || r.file || '')}</td><td class="num">${pg.srcPage || r.srcPage || (i + 1)}</td><td>${trainDrawMatCell(r, i)}</td><td class="num">${esc(r.size || '—')}</td><td class="bt-proc">${esc(r.proc || '—')}</td><td>${b ? esc(TOL_SHORT[b.tol] || b.tol) : '—'}</td><td class="num">${base > 0 ? trainFmt2(base) : '—'}</td><td class="num">${smp ? trainFmt2(smp.price) : '—'}</td><td class="num">${ratio ? ratio.toFixed(2) + '×' : '—'}</td><td>${smp ? '已對應 ' + esc(smp.no) : (trainHasVendor() ? '未對應廠商零件' : '未匯入廠商報價單')}</td></tr>`;
+        let matchText = smp ? '已對應 ' + esc(smp.no) : (trainHasVendor() ? '未對應廠商零件' : '未匯入廠商報價單');
+        if (smp && smp.vendorQty > 0) matchText += '<br><span class="hint">以廠商 ' + smp.vendorQty + ' 件計' + (num(smp.sourceQty) !== num(smp.vendorQty) ? '(圖紙原數量 ' + esc(nn(smp.sourceQty, '—')) + ')' : '') + '</span>';
+        if (smp && smp.valid === false) matchText += '<br><span class="warn bad">排除:' + esc(smp.reason || '未通過審核') + '</span>';
+        const pairText = pg.pairedFile ? '<br><span class="hint">已配對 ' + esc(pg.pairedFile) + '(3D 不重複學習)</span>' : '';
+        h += `<tr><td>${esc(pg.file || r.file || '')}${pairText}</td><td class="num">${pg.srcPage || r.srcPage || (i + 1)}</td><td>${trainDrawMatCell(r, i)}</td><td class="num">${esc(r.size || '—')}</td><td class="bt-proc">${esc(r.proc || '—')}</td><td>${b ? esc(TOL_SHORT[b.tol] || b.tol) : '—'}</td><td class="num">${base > 0 ? trainFmt2(base) : '—'}</td><td class="num">${smp ? trainFmt2(smp.price) : '—'}</td><td class="num">${ratio ? ratio.toFixed(2) + '×' : '—'}</td><td>${matchText}</td></tr>`;
       }
       h += '</tbody></table></div>';
       if (rows.length > 300) h += `<p class="hint" style="margin:6px 0 0">僅顯示前 300 張,共 ${rows.length} 張訓練圖紙;全部皆納入學習計算。</p>`;
@@ -13056,22 +13291,25 @@ function renderTrain() {
   }
   // 學習基準表
   const ft = $('#trainFactorsTag');
-  if (ft) ft.textContent = keys.length ? `${keys.length} 組基準 · ${samples.length} 樣本${trainData.enabled === false ? ' · 已停用' : ''}` : `${samples.length} 樣本`;
+  const usedN = samples.filter(s => s.used).length;
+  const activeN = keys.filter(k => factors[k] && factors[k].model === TRAIN_MODEL_VER && factors[k].eligible === true).length;
+  if (ft) ft.textContent = keys.length ? `${keys.length} 組基準 · ${usedN}/${samples.length} 樣本納入 · ${activeN} 組可套用${trainData.enabled === false ? ' · 已停用' : ''}` : `${samples.length} 樣本`;
   const fb = $('#trainFactors');
   if (fb) {
     if (!keys.length) {
-      fb.innerHTML = `<p class="hint" style="margin:0">尚無學習基準。流程:① 匯入廠商報價單 → ② 按「一鍵導入訓練圖紙」匯入 2D / 3D 圖(多張自動計算基礎估價),或在「報價試算」匯入圖紙批次報價、在「報價紀錄」保存含圖號的報價 → ③ 按「重新比對學習」;系統會以圖號 / 檔名對應廠商「零件編碼」,依(工藝 × 公差)計算學習係數。${vendor.length ? (samples.length ? '' : '<br>目前已匯入廠商報價單,但還沒有對應到的報價項目。') : ''}</p>`;
+      fb.innerHTML = `<p class="hint" style="margin:0">尚無學習基準。流程:① 匯入廠商報價單 → ② 按「一鍵導入訓練圖紙」匯入 2D / 3D 圖(多張自動計算基礎估價),或在「報價試算」匯入圖紙批次報價、在「報價紀錄」保存含圖號的報價 → ③ 按「重新比對學習」;系統會以圖號 / 檔名對應廠商「零件編碼」,依(工藝 × 材質 × 尺寸帶)計算學習係數。${vendor.length ? (samples.length ? '' : '<br>目前已匯入廠商報價單,但還沒有對應到的報價項目。') : ''}</p>`;
     } else {
       const procOrder = k => { const i = TRAIN_PROCS.indexOf(k.split('|')[0]); return i < 0 ? 99 : i; };
-      const tolOrder = k => { const i = TRAIN_TOL_ORDER.indexOf(k.split('|')[1]); return i < 0 ? 99 : i; };
-      const list = keys.slice().sort((a, b) => (procOrder(a) - procOrder(b)) || (tolOrder(a) - tolOrder(b)));
-      let h = '<div class="table-wrap"><table class="batch-table"><thead><tr><th>工藝</th><th>公差</th><th class="num">樣本數</th><th class="num">中位比值(廠商 ÷ 系統)</th><th class="num">學習係數 K</th><th>狀態</th></tr></thead><tbody>';
+      const bandOrder = k => { const i = TRAIN_SIZE_ORDER.indexOf(k.split('|')[2]); return i < 0 ? 99 : i; };
+      const list = keys.slice().sort((a, b) => (procOrder(a) - procOrder(b)) || String(a.split('|')[1] || '').localeCompare(String(b.split('|')[1] || '')) || (bandOrder(a) - bandOrder(b)));
+      let h = '<div class="table-wrap"><table class="batch-table"><thead><tr><th>工藝</th><th>材質</th><th>尺寸帶</th><th class="num">有效 / 原始樣本</th><th class="num">加工成本中位比值</th><th class="num">學習係數 K</th><th class="num">離散度</th><th>狀態</th></tr></thead><tbody>';
       list.forEach(k => {
         const f = factors[k] || {};
         const parts = k.split('|');
-        const applied = trainData.enabled !== false && Math.abs(num(f.k, 1) - 1) >= 0.0005;
-        const st = trainData.enabled === false ? '未套用(已停用)' : applied ? '已套用' : '持平(×1.000)';
-        h += `<tr><td>${esc(TRAIN_PROCS_LABEL[parts[0]] || parts[0])}</td><td>${esc(TOL_SHORT[parts[1]] || parts[1])}</td><td class="num">${num(f.n, 0)}</td><td class="num">${num(f.med, 1).toFixed(3)}×</td><td class="num"><b>×${num(f.k, 1).toFixed(3)}</b></td><td>${esc(st)}</td></tr>`;
+        const isNew = f.model === TRAIN_MODEL_VER;
+        const applied = isNew && f.eligible === true && trainData.enabled !== false && Math.abs(num(f.k, 1) - 1) >= 0.0005;
+        const st = !isNew ? '舊版跨材質係數已停用,請重新比對學習' : trainData.enabled === false ? '未套用(已停用)' : f.eligible !== true ? (f.reason || '未通過品質門檻,未套用') : applied ? '已套用(僅對應加工成本)' : '持平(×1.000)';
+        h += `<tr><td>${esc(TRAIN_PROCS_LABEL[parts[0]] || parts[0])}</td><td>${isNew ? esc(trainMatLabel(parts[1])) : '—'}</td><td>${isNew ? esc(trainSizeLabel(parts[2])) : '—'}</td><td class="num">${num(f.n, 0)} / ${num(f.rawN, f.n || 0)}</td><td class="num">${num(f.med, 1).toFixed(3)}×</td><td class="num"><b>×${num(f.k, 1).toFixed(3)}</b></td><td class="num">${isNew ? num(f.spread, 1).toFixed(3) + '×' : '—'}</td><td>${esc(st)}</td></tr>`;
       });
       h += '</tbody></table></div>';
       fb.innerHTML = h;
@@ -13079,18 +13317,38 @@ function renderTrain() {
   }
   // 對比明細
   const ct = $('#trainCmpTag');
-  if (ct) ct.textContent = vendor.length ? `已比對 ${samples.length} / 廠商零件 ${vendor.length}` : (samples.length ? `${samples.length} 筆樣本(未匯入廠商報價單)` : '');
+  if (ct) ct.textContent = vendor.length ? `已比對 ${samples.length} / 廠商零件 ${vendor.length} · 納入 ${usedN}` : (samples.length ? `${samples.length} 筆樣本(未匯入廠商報價單)` : '');
   const cb = $('#trainCmp');
   if (cb) {
     if (!samples.length) {
       cb.innerHTML = `<p class="hint" style="margin:0">${vendor.length ? '目前沒有可對應的報價項目:請先按上方「一鍵導入訓練圖紙」匯入 2D / 3D 圖,或在「報價試算」批次報價、保存含圖號的報價紀錄,再按「重新比對學習」。' : '匯入廠商報價單並匯入訓練圖紙(或完成批次報價 / 保存報價紀錄)後,這裡會逐件列出「系統基礎估價 vs 校正後估價 vs 廠商未稅單價」。'}</p>`;
     } else {
-      let h = '<div class="table-wrap"><table class="batch-table"><thead><tr><th>零件編碼</th><th>製品編碼</th><th>材質</th><th>工藝</th><th>公差</th><th class="num">系統基礎估價</th><th class="num">校正後估價</th><th class="num">廠商未稅單價</th><th class="num">比值</th><th>下單日</th><th>來源</th></tr></thead><tbody>';
+      const moneyRows = samples.filter(s => s && s.base > 0 && s.price > 0 && s.vendorQty > 0);
+      const totals = { base:0, corrected:0, vendor:0, absBase:0, absCorrected:0, qty:0 };
+      moneyRows.forEach(s => {
+        const f = factors[s.key];
+        const active = f && f.model === TRAIN_MODEL_VER && f.eligible === true && trainData.enabled !== false;
+        const kk = active ? num(f.k, 1) : 1;
+        const corrected = s.base + num(s.processBase) * (kk - 1) * num(s.markup, 1);
+        const qty = num(s.vendorQty);
+        totals.base += s.base * qty;
+        totals.corrected += corrected * qty;
+        totals.vendor += s.price * qty;
+        totals.absBase += Math.abs(s.base - s.price) * qty;
+        totals.absCorrected += Math.abs(corrected - s.price) * qty;
+        totals.qty += qty;
+      });
+      let h = `<div class="dl-note"><b>已對應 ${moneyRows.length} 個零件、${totals.qty} 件</b>(人民幣未稅):廠商總額 ¥ ${trainFmt2(totals.vendor)};系統基礎總額 ¥ ${trainFmt2(totals.base)}(差額 ${trainFmt2(totals.base - totals.vendor)});校正後總額 ¥ ${trainFmt2(totals.corrected)}(差額 ${trainFmt2(totals.corrected - totals.vendor)})。<br>逐件加權絕對誤差:基礎 ¥ ${trainFmt2(totals.absBase)} → 校正後 ¥ ${trainFmt2(totals.absCorrected)}。總額接近不代表逐件正確;未通過樣本數或離散門檻的群組不會自動套用。</div>`;
+      h += '<div class="table-wrap"><table class="batch-table"><thead><tr><th>零件編碼</th><th>製品編碼</th><th>材質</th><th>工藝</th><th>公差</th><th>尺寸帶</th><th class="num">數量(廠商 / 圖紙)</th><th class="num">系統基礎估價</th><th class="num">校正後估價</th><th class="num">廠商未稅單價</th><th class="num">整體比值</th><th>下單日</th><th>來源</th><th>審核</th></tr></thead><tbody>';
       samples.slice(0, 300).forEach(s => {
         const f = factors[s.key];
-        const kk = (f && trainData.enabled !== false) ? num(f.k, 1) : 1;
+        const active = f && f.model === TRAIN_MODEL_VER && f.eligible === true && trainData.enabled !== false;
+        const kk = active ? num(f.k, 1) : 1;
+        const corrected = s.base + num(s.processBase) * (kk - 1) * num(s.markup, 1);
         const ratio = s.base > 0 ? s.price / s.base : 0;
-        h += `<tr><td>${esc(s.no)}</td><td>${esc(s.prod || '')}</td><td>${esc(s.mat || '')}</td><td>${esc(TRAIN_PROCS_LABEL[s.proc] || s.proc)}</td><td>${esc(TOL_SHORT[s.tol] || s.tol)}</td><td class="num">${trainFmt2(s.base)}</td><td class="num">${trainFmt2(s.base * kk)}</td><td class="num">${trainFmt2(s.price)}</td><td class="num">${ratio ? ratio.toFixed(2) + '×' : '—'}</td><td>${esc(s.date || '')}</td><td>${esc(trainSourceLabel(s.src))}</td></tr>`;
+        const audit = s.valid === false ? '排除:' + (s.reason || '未通過審核') : s.used === false ? (s.note || '離群排除') : !f ? '尚未建立基準' : f.model !== TRAIN_MODEL_VER ? '舊版係數停用' : f.eligible !== true ? '未套用:' + (f.reason || '未通過品質門檻') : '納入學習';
+        const qtyText = String(s.vendorQty > 0 ? s.vendorQty : '—') + ' / ' + String(s.sourceQty > 0 ? s.sourceQty : '—');
+        h += `<tr><td>${esc(s.no)}</td><td>${esc(s.prod || '')}</td><td>${esc(s.mat || '')}</td><td>${esc(TRAIN_PROCS_LABEL[s.proc] || s.proc)}</td><td>${esc(TOL_SHORT[s.tol] || s.tol)}</td><td>${esc(trainSizeLabel(s.band))}</td><td class="num">${esc(qtyText)}</td><td class="num">${trainFmt2(s.base)}</td><td class="num">${trainFmt2(corrected)}</td><td class="num">${trainFmt2(s.price)}</td><td class="num">${ratio ? ratio.toFixed(2) + '×' : '—'}</td><td>${esc(s.date || '')}</td><td>${esc(trainSourceLabel(s.src))}</td><td>${esc(audit)}</td></tr>`;
       });
       h += '</tbody></table></div>';
       if (samples.length > 300) h += `<p class="hint" style="margin:6px 0 0">僅顯示前 300 筆,共 ${samples.length} 筆樣本;全部樣本皆納入學習計算。</p>`;
@@ -13172,7 +13430,7 @@ function renderTrain() {
     trainRemapBatch();
     recalc();
     renderTrain();
-    toast(en.checked ? '已啟用學習係數:估價套用(工藝 × 公差)基準' : '已停用學習係數:估價回到未訓練基準(訓練資料保留)');
+    toast(en.checked ? '已啟用學習係數:估價套用(工藝 × 材質 × 尺寸帶)基準' : '已停用學習係數:估價回到未訓練基準(訓練資料保留)');
   });
 })();
 /* ================= toast / init ================= */
