@@ -449,14 +449,10 @@ footer.foot{max-width:1300px;margin:0 auto;padding:0 22px 28px;font-size:11px;co
               <label class="switch"><input type="checkbox" data-k="surface.on"><span class="track"></span></label>
             </div>
             <div class="card-body grid">
-              <label class="field"><span>第一道工藝</span><select data-k="surface.procId" data-list="surfaceList"></select></label>
+              <label class="field"><span>工藝</span><select data-k="surface.procId" data-list="surfaceList"></select></label>
               <label class="field"><span>處理面積 (m²/件)</span><input data-k="surface.area" type="number" step="any"></label>
-              <div class="field wide"><span>其他表面處理(依工序疊加計價)</span>
-                <div id="surfaceExtraItems"></div>
-                <button type="button" class="mini" id="btnAddSurfaceLayer">+ 新增表面處理</button>
-              </div>
             </div>
-            <p class="hint">每道工藝分別以批量總面積計價並套用最低收費,再攤回單件;多道表面處理會逐項相加,不再互相覆蓋。圖面估算面積會標示來源,修改面積後即視為人工確認。</p>
+            <p class="hint">以批量總面積計價並套用最低收費,再攤回單件。</p>
           </div>
 
           <div class="card proccard" id="card-heat">
@@ -465,10 +461,9 @@ footer.foot{max-width:1300px;margin:0 auto;padding:0 22px 28px;font-size:11px;co
               <label class="switch"><input type="checkbox" data-k="heat.on"><span class="track"></span></label>
             </div>
             <div class="card-body grid">
-              <label class="field"><span>熱處理類型</span><select data-k="heat.procId" data-list="heatList"></select></label>
               <label class="field"><span>熱處理重量 (kg/件)</span><input data-k="heat.kg" type="number" step="any"></label>
             </div>
-            <p class="hint">淬火、調質、高週波、滲碳、氮化分别使用可設定的重量費率與最低收費;圖紙匯入以毛坯體積×密度帶入重量。</p>
+            <p class="hint">依重量計價(元/kg)並套用批次最低收費,再攤回單件;圖紙匯入會以毛坯體積×密度自動帶入重量。</p>
           </div>
 
           <div class="card proccard" id="card-purchase">
@@ -566,7 +561,7 @@ footer.foot{max-width:1300px;margin:0 auto;padding:0 22px 28px;font-size:11px;co
         <div class="card">
           <div class="card-head"><h2>費率設定</h2><span class="tag">即時生效</span></div>
           <div class="card-body"><div id="ratesGrid"></div></div>
-          <p class="hint">預設值僅為起點,請以貴司實際工時與設備成本校正。單位費率 × 時間或數量即為該工序成本。利潤率可自行設定;營業稅統一為 13%。</p>
+          <p class="hint">預設值僅為起點,請以貴司實際工時與設備成本校正。單位費率 × 時間或數量即為該工序成本。</p>
         </div>
 
         <div class="card">
@@ -618,7 +613,7 @@ footer.foot{max-width:1300px;margin:0 auto;padding:0 22px 28px;font-size:11px;co
             <p class="hint" style="margin:4px 0">CNC = 毛坯 +（移除體積 ÷ 移除率 + 精修 + 裝夾 + 換刀）× 機時費率 + 程式(一次性)</p>
             <p class="hint" style="margin:4px 0">焊接 = 線長 ÷ 速度 × 費率 + 焊材;鉚接 = 點數 ×（時間 × 費率 + 鉚釘單價）</p>
             <p class="hint" style="margin:4px 0">表面處理 = 面積 × 單價,套用最低收費;組裝 = 工時 × 人工費率</p>
-            <p class="hint" style="margin:4px 0">管理費、利潤、稅依序疊加(營業稅固定 13%,利潤率可自行設定);設定費、裝夾費等一次性成本依報價數量攤提。</p>
+            <p class="hint" style="margin:4px 0">管理費、利潤、稅依序疊加;設定費、裝夾費等一次性成本依報價數量攤提。</p>
             <p class="hint" style="margin:4px 0">模具 / 治具 / 程式 / 樣品費可選擇攤入單價(計入管理費與利潤)或單獨列示(另計);階梯價以同一成本模型對各數量重算,攤提自然反映。</p>
             <p class="hint" style="margin:4px 0">製程工時係數只乘在時間型成本(切割、折彎、CNC、焊接鉚接、組裝),不含材料、表面處理與外購件;可由「報價紀錄 → 成交價校正」自動建議。</p>
           </div>
@@ -684,7 +679,7 @@ footer.foot{max-width:1300px;margin:0 auto;padding:0 22px 28px;font-size:11px;co
           <div id="trainImportInfo"></div>
           <div id="trainSrcBox"></div>
           <label class="checkline"><input type="checkbox" id="trainEnabled" checked> 套用通過審核的學習係數(關閉後估價回到未訓練基準,訓練資料保留)</label>
-          <p class="hint">支援 .xls(WPS / Excel 97-2003)、.xlsx、CSV 與 HTML 表格(如 WPS 匯出的「零件采购明细报表」)。系統自動尋找標題列,抓取零件編碼、未稅單價(優先「议价后未税单价」;無未稅價時以含稅單價 ÷ (1+稅率) 換算,無稅率欄時採 13%)、製品編碼、材質、供應商、下單日期;同一零件多筆取最新下單日;「加工性質 = 返修 / 返工」與「訂單狀態 = 取消 / 關閉」的列會略過。</p>
+          <p class="hint">支援 .xls(WPS / Excel 97-2003)、.xlsx、CSV 與 HTML 表格(如 WPS 匯出的「零件采购明细报表」)。系統自動尋找標題列,抓取零件編碼、未稅單價(優先「议价后未税单价」;無未稅價時以含稅單價 ÷ (1+稅率) 換算)、製品編碼、材質、供應商、下單日期;同一零件多筆取最新下單日;「加工性質 = 返修 / 返工」與「訂單狀態 = 取消 / 關閉」的列會略過。</p>
         </div>
       </div>
       <div class="card">
@@ -728,7 +723,7 @@ footer.foot{max-width:1300px;margin:0 auto;padding:0 22px 28px;font-size:11px;co
     </section>
   </main>
 
-  <footer class="foot">機加工估價工作台 v3.12 · 單機執行、資料存於本機瀏覽器 · 預設費率與材料單價為參考起點,正式報價請依實際行情校正 · DWG 解析引擎 LibreDWG (GPL-3.0)</footer>
+  <footer class="foot">機加工估價工作台 v3.11 · 單機執行、資料存於本機瀏覽器 · 預設費率與材料單價為參考起點,正式報價請依實際行情校正 · DWG 解析引擎 LibreDWG (GPL-3.0)</footer>
 
   <div class="modal-mask" id="bomModal" hidden>
     <div class="modal">
@@ -8707,7 +8702,6 @@ const fmtDateTime = iso => {
 };
 
 /* ================= defaults ================= */
-const TAX_RATE = 13; // 營業稅統一 13%;利潤率仍開放於費率設定調整
 const DEFAULT_SETTINGS = {
   company: '',
   calibVer: 2,
@@ -8722,15 +8716,10 @@ const DEFAULT_SETTINGS = {
     rivetPerMin: 1, rivetMinPerPoint: 0.2, rivetPcsPrice: 0.05,
     assemblyPerMin: 0.8,
     heatPerKg: 8, heatMinCharge: 30,
-    heatTemperPerKg: 6, heatTemperMinCharge: 30,
-    heatQuenchTemperPerKg: 10, heatQuenchTemperMinCharge: 40,
-    heatInductionPerKg: 15, heatInductionMinCharge: 60,
-    heatCarburizingPerKg: 18, heatCarburizingMinCharge: 80,
-    heatNitridingPerKg: 22, heatNitridingMinCharge: 100,
     bigFaceMinPerCm2: 0.2, smallPartKg: 0.05,
     smallFinishMin: 8, smallSetups: 1, smallTools: 2, smallProgMin: 35,
     timeFactor: 1,
-    overheadPct: 12, profitPct: 18, taxPct: TAX_RATE
+    overheadPct: 12, profitPct: 18, taxPct: 5
   },
   materials: [
     { id:'spcc',   name:'SPCC 冷軋鋼板',  type:'sheet', density:7.85, pricePerKg:6.5, util:80 },
@@ -8756,29 +8745,17 @@ const DEFAULT_SETTINGS = {
   ]
 };
 
-/* 熱處理不再全部視為淬火;費率沿用 rates 設定架構,舊版淬火費率與最低收費完整保留。 */
-const HEAT_PROCS = [
-  { id:'quench', name:'淬火', rateKey:'heatPerKg', minKey:'heatMinCharge' },
-  { id:'temper', name:'回火', rateKey:'heatTemperPerKg', minKey:'heatTemperMinCharge' },
-  { id:'quench_temper', name:'調質(淬火＋回火)', rateKey:'heatQuenchTemperPerKg', minKey:'heatQuenchTemperMinCharge' },
-  { id:'induction', name:'高週波感應熱處理', rateKey:'heatInductionPerKg', minKey:'heatInductionMinCharge' },
-  { id:'carburizing', name:'滲碳熱處理', rateKey:'heatCarburizingPerKg', minKey:'heatCarburizingMinCharge' },
-  { id:'nitriding', name:'氮化熱處理', rateKey:'heatNitridingPerKg', minKey:'heatNitridingMinCharge' }
-];
-function heatProc(id) { return HEAT_PROCS.find(p => p.id === id) || HEAT_PROCS[0]; }
-
 function defaultQuote() {
   return {
     customer:'', quoteNo:'', partName:'', partNo:'', qty:10, note:'',
     tierStr:'1,10,50,100,500',
     inspect:[],
-    review:[],
     otf:{ die:0, jig:0, prog:0, sample:0, mode:'amortize' },
-    sheet:{ on:true, matId:'spcc', t:1.5, L:400, W:300, method:'laser', cutLen:1400, holes:0, bends:6, bendRequired:false, setupMin:10, formMin:0 },
+    sheet:{ on:true, matId:'spcc', t:1.5, L:400, W:300, method:'laser', cutLen:1400, holes:0, bends:6, setupMin:10, formMin:0 },
     cnc:{ on:false, matId:'al6061', machine:'mill', tol:'normal', L:150, W:100, H:40, removeVol:180, mrr:'', finishMin:15, faceMin:0, setups:2, setupMin:6, tools:4, toolMin:0.6, progMin:45 },
     weld:{ on:false, weldLen:800, rivets:0, fixtureMin:30 },
-    surface:{ on:false, procId:'powder', area:0.3, areaSource:'manual', extra:[] },
-    heat:{ on:false, procId:'quench', kg:0 },
+    surface:{ on:false, procId:'powder', area:0.3 },
+    heat:{ on:false, kg:0 },
     purchase:{ on:false, items:[{ name:'', qty:1, price:0 }] },
     assembly:{ on:false, minutes:20, setupMin:10 }
   };
@@ -8790,58 +8767,15 @@ function emptyQuote() {
     customer:'', quoteNo:'', partName:'', partNo:'', qty:'', note:'',
     tierStr:'',
     inspect:[],
-    review:[],
     otf:{ die:'', jig:'', prog:'', sample:'', mode:'amortize' },
-    sheet:{ on:false, matId:'spcc', t:'', L:'', W:'', method:'laser', cutLen:'', holes:'', bends:'', bendRequired:false, setupMin:'' },
+    sheet:{ on:false, matId:'spcc', t:'', L:'', W:'', method:'laser', cutLen:'', holes:'', bends:'', setupMin:'' },
     cnc:{ on:false, matId:'al6061', machine:'mill', tol:'normal', L:'', W:'', H:'', removeVol:'', mrr:'', finishMin:'', faceMin:'', setups:'', setupMin:'', tools:'', toolMin:'', progMin:'' },
     weld:{ on:false, weldLen:'', rivets:'', fixtureMin:'' },
-    surface:{ on:false, procId:'powder', area:'', areaSource:'manual', extra:[] },
-    heat:{ on:false, procId:'quench', kg:'' },
+    surface:{ on:false, procId:'powder', area:'' },
+    heat:{ on:false, kg:'' },
     purchase:{ on:false, items:[{ name:'', qty:'', price:'' }] },
     assembly:{ on:false, minutes:'', setupMin:'' }
   };
-}
-
-/* 導圖專用起點:會造成重大誤差且圖面未明示的數量一律歸零,不再借用範例報價的 6 刀、800 mm 焊道或 0.3 m²。 */
-function drawingQuote() {
-  const q = defaultQuote();
-  q.review = [];
-  q.sheet.bends = 0;
-  q.sheet.bendRequired = false;
-  q.weld.weldLen = 0;
-  q.weld.rivets = 0;
-  q.weld.fixtureMin = 0;
-  q.surface.area = 0;
-  q.surface.areaSource = '';
-  q.surface.extra = [];
-  return q;
-}
-function addReview(q, key, text) {
-  if (!q) return;
-  if (!Array.isArray(q.review)) q.review = [];
-  if (!q.review.some(r => r && r.key === key && r.text === text)) q.review.push({ key:key, text:text });
-}
-function reviewTexts(q) {
-  return q && Array.isArray(q.review) ? q.review.map(r => typeof r === 'string' ? r : r && r.text).filter(Boolean) : [];
-}
-function clearReviewForField(k) {
-  if (!Array.isArray(quote.review)) quote.review = [];
-  const surfaceAreaEdit = k === 'surface.area' || (k.indexOf('surface.extra.') === 0 && k.endsWith('.area'));
-  quote.review = quote.review.filter(r => {
-    const rk = r && r.key;
-    if (rk === k) return false;
-    if (surfaceAreaEdit && rk === 'surface.area') return false;
-    return true;
-  });
-  if (k === 'surface.area') quote.surface.areaSource = 'manual';
-  if (k.indexOf('surface.extra.') === 0 && k.endsWith('.area')) {
-    const i = num(k.split('.')[2]);
-    if (quote.surface.extra && quote.surface.extra[i]) quote.surface.extra[i].areaSource = 'manual';
-  }
-  /* 多道工藝必須逐道都有有效且已確認的面積;只修改其中一道,不得清除其他道的待確認警示。 */
-  if (surfaceAreaEdit) addSurfaceAreaReview(quote);
-  if (k === 'heat.on' && !quote.heat.on) quote.review = quote.review.filter(r => !r || r.key !== 'heat.kg');
-  if (k === 'heat.kg' || k === 'heat.on') reviewHeatWeight(quote);
 }
 
 /* ================= storage ================= */
@@ -8855,14 +8789,6 @@ function saveLS(key, val) {
 let settings = loadLS(LS.settings, null);
 if (!settings || typeof settings !== 'object') settings = deep(DEFAULT_SETTINGS);
 settings.rates = Object.assign(deep(DEFAULT_SETTINGS.rates), settings.rates || {});
-/* 舊版 5% 或舊備份中的其他稅率不再沿用;利潤率等其他手動費率保持原值。 */
-(function migrateTax13() {
-  const changed = num(settings.rates.taxPct) !== TAX_RATE;
-  settings.rates.taxPct = TAX_RATE;
-  if (changed) {
-    try { localStorage.setItem(LS.settings, JSON.stringify(settings)); } catch (e) {}
-  }
-})();
 if (!Array.isArray(settings.materials) || !settings.materials.length) settings.materials = deep(DEFAULT_SETTINGS.materials);
 else DEFAULT_SETTINGS.materials.forEach(dm => { if (!settings.materials.some(m => m.id === dm.id)) settings.materials.push(deep(dm)); });
 if (!Array.isArray(settings.surface) || !settings.surface.length) settings.surface = deep(DEFAULT_SETTINGS.surface);
@@ -8908,7 +8834,6 @@ function mergeQuote(q) {
     note: nn(q.note, d.note),
     tierStr: nn(q.tierStr, d.tierStr),
     inspect: Array.isArray(q.inspect) ? q.inspect.slice(0, 12) : [],
-    review: Array.isArray(q.review) ? deep(q.review).slice(0, 30) : [],
     otf: Object.assign(d.otf, q.otf || {}),
     sheet: Object.assign(d.sheet, q.sheet || {}),
     cnc: Object.assign(d.cnc, q.cnc || {}),
@@ -8918,11 +8843,6 @@ function mergeQuote(q) {
     purchase: Object.assign(d.purchase, q.purchase || {}),
     assembly: Object.assign(d.assembly, q.assembly || {})
   };
-  if (!Array.isArray(out.surface.extra)) out.surface.extra = [];
-  out.surface.extra = out.surface.extra.filter(it => it && it.procId).map(it => ({
-    procId:it.procId, area:num(it.area), areaSource:it.areaSource || 'manual'
-  }));
-  if (!HEAT_PROCS.some(p => p.id === out.heat.procId)) out.heat.procId = 'quench';
   if (!Array.isArray(out.purchase.items) || !out.purchase.items.length) out.purchase.items = [{ name:'', qty:1, price:0 }];
   return out;
 }
@@ -8959,7 +8879,6 @@ function compute(srcQuote, tfOverride, qtyOverride, opts) {
   const TF = Math.max(0.1, tfOverride != null ? num(tfOverride, 1) : (num(R.timeFactor, 1) || 1));
   const qty = Math.max(1, Math.floor(num(qtyOverride != null ? qtyOverride : q0.qty, 1)) || 1);
   const out = { qty, lines: [], warn: [], alerts: [], formulas: [], route: [], tf: TF };
-  reviewTexts(q0).forEach(t => out.warn.push('導圖待確認:' + t));
   let varPer = 0, fixedBatch = 0;
   let tMinPer = 0, tMinFix = 0; // 時間型工時累計:每件 / 批量(分)
 
@@ -8988,7 +8907,6 @@ function compute(srcQuote, tfOverride, qtyOverride, opts) {
     const m = settings.materials.find(x => x.id === sh.matId) || settings.materials[0] || { name:'-', density:7.85, pricePerKg:32, util:80 };
     const L = num(sh.L), W = num(sh.W), t = num(sh.t);
     const mass = L * W * t / 1e6 * num(m.density);
-    if (!(t > 0)) out.warn.push('板金板厚尚未確認,材料重量與材料費目前按 0 計算;請填實際板厚。');
     const utilFrac = Math.max(0.1, num(m.util, 100) / 100);
     const mat = mass * num(m.pricePerKg) / utilFrac;
     addVar('材料', `板金材料 (${m.name})`, mat);
@@ -9072,7 +8990,6 @@ function compute(srcQuote, tfOverride, qtyOverride, opts) {
   /* ---- 焊接 / 鉚接 ---- */
   if (q0.weld.on) {
     const w = q0.weld;
-    if (!(num(w.weldLen) > 0) && !(num(w.rivets) > 0)) out.warn.push('焊接／鉚接已啟用,但焊道總長與鉚點數皆為 0,對應加工費不會計入。');
     if (num(w.weldLen) > 0) {
       const minW = num(w.weldLen) / Math.max(1, num(R.weldSpeed));
       const filler = num(w.weldLen) / 1000 * num(R.weldFillerPerM);
@@ -9097,43 +9014,35 @@ function compute(srcQuote, tfOverride, qtyOverride, opts) {
     }
   }
 
-  /* ---- 表面處理:主工藝 + extra 逐道疊加,每道獨立套用批量最低收費 ---- */
+  /* ---- 表面處理 ---- */
   if (q0.surface.on) {
-    const sf = q0.surface;
-    const items = [{ procId:sf.procId, area:sf.area, areaSource:sf.areaSource }].concat(Array.isArray(sf.extra) ? sf.extra : []);
-    items.forEach((it, idx) => {
-      const p = settings.surface.find(x => x.id === it.procId) || settings.surface[0];
-      const area = num(it.area);
-      const label = p ? p.name : '未選工藝';
-      if (p && area > 0) {
-        const raw = area * qty * num(p.pricePerM2);
-        const batchCost = Math.max(raw, num(p.minCharge));
-        const per = batchCost / qty;
-        out.lines.push({ cat:'表面處理', label: items.length > 1 ? `${idx + 1}. ${p.name}` : p.name, per, batch: batchCost, fixed: false, time: false });
-        varPer += per;
-        addStep(`表面處理 ${p.name}`, 0, false); // 按面積計價,不計入分鐘
-        out.formulas.push(`表面處理 ${idx + 1}(${p.name}): ${fmt1(area)} m² × ${qty} 件 × ${num(p.pricePerM2)} 元/m² = ${fmt(raw)};最低收費 ${num(p.minCharge)} ⇒ 取 ${fmt(batchCost)} 元(批量)`);
-      } else {
-        out.warn.push(`表面處理第 ${idx + 1} 道(${label})面積為 0,該道費用不會計入。`);
-      }
-    });
+    const p = settings.surface.find(x => x.id === q0.surface.procId) || settings.surface[0];
+    const area = num(q0.surface.area);
+    if (p && area > 0) {
+      const raw = area * qty * num(p.pricePerM2);
+      const batchCost = Math.max(raw, num(p.minCharge));
+      const per = batchCost / qty;
+      out.lines.push({ cat:'表面處理', label: p.name, per, batch: batchCost, fixed: false, time: false });
+      varPer += per;
+      addStep(`表面處理 ${p.name}`, 0, false); // 按面積計價,不計入分鐘
+      out.formulas.push(`表面處理: ${fmt1(area)} m² × ${qty} 件 × ${num(p.pricePerM2)} 元/m² = ${fmt(raw)};最低收費 ${num(p.minCharge)} ⇒ 取 ${fmt(batchCost)} 元(批量)`);
+    }
   }
 
-  /* ---- 熱處理:依實際類型選擇重量費率與最低收費 ---- */
+  /* ---- 熱處理 ---- */
   if (q0.heat && q0.heat.on) {
     const kg = num(q0.heat.kg);
-    const hp = heatProc(q0.heat.procId);
-    const heatRate = num(R[hp.rateKey]), heatMin = num(R[hp.minKey]);
+    const heatRate = num(R.heatPerKg), heatMin = num(R.heatMinCharge);
     if (kg > 0) {
       const raw = kg * qty * heatRate;
       const batchCost = Math.max(raw, heatMin);
       const per = batchCost / qty;
-      out.lines.push({ cat:'熱處理', label:hp.name, per, batch: batchCost, fixed: false, time: false });
+      out.lines.push({ cat:'熱處理', label:'熱處理(淬火)', per, batch: batchCost, fixed: false, time: false });
       varPer += per;
-      addStep(hp.name, 0, false); // 外加熱處理,按重量計價,不計入廠內分鐘
-      out.formulas.push(`${hp.name}: ${kg >= 0.01 ? kg.toFixed(2) : kg.toFixed(4)} kg × ${qty} 件 × ${heatRate} 元/kg = ${fmt(raw)};最低收費 ${heatMin} ⇒ 取 ${fmt(batchCost)} 元(批量)`);
+      addStep('熱處理', 0, false); // 外加熱處理,按重量計價,不計入廠內分鐘
+      out.formulas.push(`熱處理: ${kg >= 0.01 ? kg.toFixed(2) : kg.toFixed(4)} kg × ${qty} 件 × ${heatRate} 元/kg = ${fmt(raw)};最低收費 ${heatMin} ⇒ 取 ${fmt(batchCost)} 元(批量)`);
     } else {
-      out.warn.push(`${hp.name}已啟用但重量為 0,熱處理費不會計入(請填單件重量 kg)。`);
+      out.warn.push('熱處理已啟用但重量為 0,熱處理費不會計入(請填單件重量 kg)。');
     }
   }
 
@@ -9193,7 +9102,7 @@ function compute(srcQuote, tfOverride, qtyOverride, opts) {
   const costTotal = directBatch + overhead;
   const profit = costTotal * num(R.profitPct) / 100;
   const preTax = costTotal + profit;
-  const tax = preTax * TAX_RATE / 100;
+  const tax = preTax * num(R.taxPct) / 100;
   const withTax = preTax + tax;
 
   Object.assign(out, {
@@ -9229,8 +9138,8 @@ function compute(srcQuote, tfOverride, qtyOverride, opts) {
   if (out.preTax > 0 && out.marginPct < 5) {
     out.alerts.push({ level:'warn', text:`毛利率僅 ${out.marginPct.toFixed(1)}%(占未稅),接近成本;請確認利潤設定或重新核價。` });
   }
-  if (q0.sheet.on && q0.sheet.bendRequired && num(q0.sheet.bends) === 0) {
-    out.alerts.push({ level:'warn', text:'圖面有折彎標註但刀數未辨識,目前折彎費按 0 計算;請填實際刀數。' });
+  if (q0.sheet.on && q0.sheet.method !== 'none' && num(q0.sheet.bends) === 0) {
+    out.alerts.push({ level:'warn', text:'板金未填折彎刀數:圖面若有折彎請補上,以免低估。' });
   }
   if (q0.cnc.on && q0.cnc.tol !== 'normal' && num(q0.cnc.finishMin) <= 0) {
     out.alerts.push({ level:'warn', text:'公差為精密 / 高精密但精修時間為 0:公差係數只放大粗加工與裝夾,建議補精修工時。' });
@@ -9410,7 +9319,6 @@ function refreshSelects() {
     let items;
     if (list === 'sheetMat') items = settings.materials.filter(m => m.type !== 'block');
     else if (list === 'blockMat') items = settings.materials.filter(m => m.type !== 'sheet');
-    else if (list === 'heatList') items = HEAT_PROCS;
     else items = settings.surface;
     const cur = get(quote, sel.dataset.k);
     if (!items.length) { sel.innerHTML = '<option value="">(無可用項目)</option>'; return; }
@@ -9436,22 +9344,6 @@ function bindQuoteForm() {
   refreshSelects();
   syncCardStates();
   renderPurchase();
-  renderSurfaceExtras();
-}
-
-function renderSurfaceExtras() {
-  const wrap = $('#surfaceExtraItems');
-  if (!wrap) return;
-  const extra = quote.surface && Array.isArray(quote.surface.extra) ? quote.surface.extra : [];
-  if (!extra.length) { wrap.innerHTML = '<span class="muted" style="font-size:12px">無其他表面處理。</span>'; return; }
-  wrap.innerHTML = extra.map((it, i) => `<div class="inline" style="margin:4px 0;gap:6px">
-    <select data-sei="${i}" data-sef="procId" title="第 ${i + 2} 道表面處理">
-      ${settings.surface.map(p => `<option value="${esc(p.id)}"${p.id === it.procId ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}
-    </select>
-    <input type="number" min="0" step="any" data-sei="${i}" data-sef="area" value="${nn(it.area, '')}" title="處理面積 m²/件" style="width:110px">
-    <span class="muted">m²/件</span>
-    <button type="button" class="mini danger" data-sedel="${i}" title="刪除此道表面處理">×</button>
-  </div>`).join('');
 }
 
 function renderPurchase() {
@@ -9524,7 +9416,7 @@ function updateSnapInfo() {
 }
 
 $('#btnExportAll').addEventListener('click', () => {
-  const payload = Object.assign({ app:'機加工估價工作台', ver:'v3.12', exportedAt:new Date().toISOString() }, readAllData());
+  const payload = Object.assign({ app:'機加工估價工作台', ver:'v3.11', exportedAt:new Date().toISOString() }, readAllData());
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type:'application/json' });
   const fname = `機加工估價_全部資料_${new Date().toISOString().slice(0, 10)}.json`;
   const a = document.createElement('a');
@@ -9593,16 +9485,7 @@ function onQuoteInput(e) {
     else if (t.type === 'number') v = t.value === '' ? '' : num(t.value);
     else v = t.value;
     set(quote, t.dataset.k, v);
-    clearReviewForField(t.dataset.k);
     if (t.dataset.k.endsWith('.on')) syncCardStates();
-    recalcAndSave();
-  } else if (t.dataset.sei != null) {
-    const i = num(t.dataset.sei);
-    const it = quote.surface.extra && quote.surface.extra[i];
-    if (!it) return;
-    const f = t.dataset.sef;
-    it[f] = f === 'area' ? (t.value === '' ? 0 : num(t.value)) : t.value;
-    clearReviewForField('surface.extra.' + i + '.' + f);
     recalcAndSave();
   } else if (t.dataset.pi != null) {
     const i = num(t.dataset.pi);
@@ -9615,23 +9498,6 @@ function onQuoteInput(e) {
     recalcAndSave();
   }
 }
-
-$('#surfaceExtraItems').addEventListener('click', e => {
-  const b = e.target.closest('[data-sedel]');
-  if (!b) return;
-  quote.surface.extra.splice(num(b.dataset.sedel), 1);
-  renderSurfaceExtras();
-  recalcAndSave();
-});
-$('#btnAddSurfaceLayer').addEventListener('click', () => {
-  if (!Array.isArray(quote.surface.extra)) quote.surface.extra = [];
-  const first = settings.surface[0];
-  quote.surface.extra.push({ procId:first ? first.id : '', area:num(quote.surface.area), areaSource:'manual' });
-  quote.surface.on = true;
-  renderSurfaceExtras();
-  bindQuoteForm();
-  recalcAndSave();
-});
 
 $('#purchaseItems').addEventListener('click', e => {
   const b = e.target.closest('[data-del]');
@@ -10260,8 +10126,8 @@ const DRAW_MATS = [
 const DRAW_PROCS = [
   { re:/銑|MILL/i, label:'CNC 銑削', cat:'CNC', set:{ 'cnc.on':true, 'cnc.machine':'mill' } },
   { re:/車[削床]|LATHE|TURNING/i, label:'CNC 車削', cat:'CNC', set:{ 'cnc.on':true, 'cnc.machine':'lathe' } },
-  { re:/焊接|焊道|焊點|焊点|焊縫|焊缝|焊後|焊后|點焊|点焊|滿焊|满焊|WELD/i, label:'焊接', cat:'焊接鉚接', weldKind:'weld', set:{ 'weld.on':true } },
-  { re:/鉚|铆|RIVET/i, label:'鉚接', cat:'焊接鉚接', weldKind:'rivet', set:{ 'weld.on':true } },
+  { re:/焊接|焊道|焊點|焊点|焊縫|焊缝|焊後|焊后|點焊|点焊|滿焊|满焊|WELD/i, label:'焊接', cat:'焊接鉚接', set:{ 'weld.on':true } },
+  { re:/鉚|铆|RIVET/i, label:'鉚接', cat:'焊接鉚接', set:{ 'weld.on':true } },
   { re:/硬陽|硬阳|HARD\s*ANOD/i, label:'硬陽處理(陽極氧化計價)', cat:'表面處理', set:{ 'surface.on':true, 'surface.procId':'anodize' } },
   { re:/陽極|阳极|ANODIZ/i, label:'陽極氧化', cat:'表面處理', set:{ 'surface.on':true, 'surface.procId':'anodize' } },
   { re:/粉體|粉体|POWDER/i, label:'粉體噴塗', cat:'表面處理', set:{ 'surface.on':true, 'surface.procId':'powder' } },
@@ -10270,15 +10136,10 @@ const DRAW_PROCS = [
   { re:/鍍鉻|镀铬|鍍硬鉻|硬鉻|硬铬|CHROME|PLATED\s*Cr/i, label:'鍍鉻', cat:'表面處理', set:{ 'surface.on':true, 'surface.procId':'chrome' } },
   { re:/雷射|激光|LASER/i, label:'雷射切割', cat:'板金', set:{ 'sheet.on':true, 'sheet.method':'laser' } },
   { re:/NCT|沖孔|冲孔|PUNCH/i, label:'NCT 沖孔', cat:'板金', set:{ 'sheet.on':true, 'sheet.method':'nct' } },
-  { re:/折彎|折弯|BEND/i, label:'折彎(請確認刀數)', cat:'板金', bendKind:true, set:{ 'sheet.on':true } },
+  { re:/折彎|折弯|BEND/i, label:'折彎(請確認刀數)', cat:'板金', set:{ 'sheet.on':true } },
   { re:/CNC/i, label:'CNC 加工(預設銑削)', cat:'CNC', set:{ 'cnc.on':true, 'cnc.machine':'mill' }, generic:true },
   { re:/板金|鈑金|钣金|SHEET\s*METAL/i, label:'板金件', cat:'板金', set:{ 'sheet.on':true }, generic:true },
-  { re:/調質|调质|淬火.{0,6}回火|回火.{0,6}淬火/i, label:'調質(淬火＋回火,依重量)', cat:'熱處理', set:{ 'heat.on':true, 'heat.procId':'quench_temper' }, ferrous:true },
-  { re:/高週波|高周波|INDUCTION/i, label:'高週波感應熱處理(依重量)', cat:'熱處理', set:{ 'heat.on':true, 'heat.procId':'induction' }, ferrous:true },
-  { re:/滲碳|渗碳|CARBURIZ/i, label:'滲碳熱處理(依重量)', cat:'熱處理', set:{ 'heat.on':true, 'heat.procId':'carburizing' }, ferrous:true },
-  { re:/氮化|NITRID/i, label:'氮化熱處理(依重量)', cat:'熱處理', set:{ 'heat.on':true, 'heat.procId':'nitriding' }, ferrous:true },
-  { re:/回火|TEMPERING/i, label:'回火(依重量)', cat:'熱處理', set:{ 'heat.on':true, 'heat.procId':'temper' }, ferrous:true },
-  { re:/QUENCHING|淬火|熱處理|热处理|HRC/i, label:'熱處理(淬火,依重量)', cat:'熱處理', set:{ 'heat.on':true, 'heat.procId':'quench' }, ferrous:true, generic:true },
+  { re:/QUENCHING|淬火|熱處理|热处理|調質|调质|高週波|高周波|滲碳|渗碳|氮化|HRC/i, label:'熱處理(淬火,依重量)', cat:'熱處理', set:{ 'heat.on':true }, ferrous:true },
   { re:/研磨|磨床|GRIND/i, label:'研磨(建議上調精加工時間)', cat:'提示', set:null },
   { re:/攻牙|牙孔|THREAD|TAPP?ING|\bTAP\b/i, label:'攻牙 / 牙孔(併入 CNC 或列外購)', cat:'提示', set:null }
 ];
@@ -10366,7 +10227,6 @@ function cncAuto3D(q, g, matId, kind) {
     q.cnc.removeVol = Math.max(1, Math.round(stockCm3 * DXF_STOCK.frac));
     q.surface.area = Math.max(0.01, Math.round(2 * (num(g.xLen) * num(g.yLen) + num(g.xLen) * num(g.zLen) + num(g.yLen) * num(g.zLen)) / 1e4) / 100);
   }
-  q.surface.areaSource = kind === 'stl' ? 'stl-mesh' : 'step-envelope';
   const m = settings.materials.find(x => x.id === matId) || { density:7.85 };
   const mass = L * W * H / 1e6 * num(m.density);
   const R = settings.rates;
@@ -10404,7 +10264,7 @@ function detectDrawingNotes(txt) {
       keys.forEach(k => covered.add(k));
     }
     seen.add(r.label);
-    notes.procs.push({ label:r.label, cat:r.cat, set:r.set, weldKind:r.weldKind || '', bendKind:!!r.bendKind });
+    notes.procs.push({ label:r.label, cat:r.cat, set:r.set });
   }
   // 依材質自動分配對應工藝(塊材→CNC、板材→板金)
   if (notes.material) {
@@ -10495,28 +10355,8 @@ function detectDrawingNotes(txt) {
   const qm = txt.match(/(?:Q'?TY|數量|数量|需求|訂購|订购)\s*[:：;；]?\s*(\d+)/i) ||
              txt.match(/(\d{1,6})\s*(?:PCS?|EA|件|個|个)(?![A-Za-z0-9])/i);
   if (qm) notes.qty = parseInt(qm[1], 10) || null;
-  // 板厚:獨立板厚標註優先,其次採「長×寬×厚」的 T;查無時保持 null,導圖報價不再默認 1.5 mm。
-  let tm = txt.match(/(?:板厚|料厚|厚度|THK(?:NESS)?)\s*[:：=]?\s*((?:\d{1,3}(?:\.\d+)?|\.\d+))\s*(?:MM)?/i) ||
-           txt.match(/(?:^|[^A-Za-z0-9])T\s*[:：=]?\s*((?:\d{1,3}(?:\.\d+)?|\.\d+))\s*(?:MM)?/i) ||
-           txt.match(/((?:\d{1,3}(?:\.\d+)?|\.\d+))\s*(?:MM)?\s*(?:厚|T)(?:\b|(?=\s))/i);
-  if (tm) {
-    const tv = +tm[1];
-    if (tv >= 0.3 && tv <= 60) notes.thickness = tv;
-  }
-  if (!notes.thickness && notes.size) notes.thickness = notes.size.T;
-  const bm = txt.match(/折[彎弯]\s*([1-9]\d?)\s*(?:刀|道|處|处)/) ||
-             txt.match(/BEND(?:ING)?\s*[:：]?\s*([1-9]\d?)\s*(?:TIMES?|BENDS?)?/i) ||
-             txt.match(/([1-9]\d?)\s*BENDS?\b/i);
+  const bm = txt.match(/折[彎弯]\s*([1-9]\d?)\s*(?:刀|道|處|处)/);
   if (bm) notes.bends = parseInt(bm[1], 10) || null;
-  // 焊接 / 鉚接數量可從常見總長與點數標註帶入;查無時由套用流程保留 0 並列入待確認。
-  const wm = txt.match(/(?:焊道總長|焊接總長|焊道長度|焊接長度|焊長|WELD\s*(?:TOTAL\s*)?(?:LENGTH|LEN))\s*[:：=]?\s*(\d+(?:\.\d+)?)\s*(?:MM)?/i) ||
-             txt.match(/(\d+(?:\.\d+)?)\s*MM\s*(?:焊道|焊接)/i);
-  if (wm && +wm[1] > 0) notes.weldLen = +wm[1];
-  const rm = txt.match(/(?:鉚點|鉚釘|鉚接|铆点|铆钉|铆接|RIVETS?)\s*[:：=]?\s*(\d{1,6})\s*(?:點|点|顆|颗|PCS?)?/i) ||
-             txt.match(/(\d{1,6})\s*(?:點|点|顆|颗|PCS?)\s*(?:鉚接|鉚釘|铆接|铆钉|RIVETS?)/i);
-  if (rm && +rm[1] > 0) notes.rivets = parseInt(rm[1], 10) || null;
-  const fm = txt.match(/(?:治具|夾具|夹具)(?:架設|架设|準備|准备|SETUP)?\s*[:：=]?\s*(\d+(?:\.\d+)?)\s*(?:MIN|分)/i);
-  if (fm) notes.fixtureMin = +fm[1];
   const pm = txt.match(/(?:品名|名稱|名称|PART\s*NAME)\s*[::]?\s*([^\s,;|]{1,30})/i);
   if (pm && /[\u4e00-\u9fffA-Za-z0-9]/.test(pm[1])) notes.partName = pm[1];
   const nm = txt.match(/(?:圖號|图号|DWG\s*(?:NO\.?|#)?|DRAWING\s*NO\.?|PART\s*NO\.?)\s*[::]?\s*([A-Za-z0-9._-]*[A-Za-z0-9][A-Za-z0-9._-]*)/i);
@@ -11050,11 +10890,7 @@ function renderDetect(d) {
     rows.push(['精度/公差', s]);
   }
   if (nt.qty) rows.push(['數量', `${nt.qty} 件(套用後寫入報價數量)`]);
-  if (nt.thickness) rows.push(['板厚', `${fmt1(nt.thickness)} mm(由圖面標註辨識)`]);
   if (nt.bends) rows.push(['折彎', `圖面 ${nt.bends} 刀(套用後寫入板金折彎刀數)`]);
-  if (nt.weldLen) rows.push(['焊道總長', `${fmt1(nt.weldLen)} mm(套用後寫入焊接長度)`]);
-  if (nt.rivets) rows.push(['鉚接點數', `${nt.rivets} 點(套用後寫入鉚接數量)`]);
-  if (nt.fixtureMin) rows.push(['治具架設', `${fmt1(nt.fixtureMin)} min`]);
   if (nt.partNo) rows.push(['圖號', esc(nt.partNo)]);
   if (nt.partName) rows.push(['品名', esc(nt.partName)]);
   d.warnings.forEach(w => rows.push(['注意', `<span style="color:#b45309">${esc(w)}</span>`]));
@@ -11069,86 +10905,8 @@ function renderDetect(d) {
 /* 匯入/套用圖紙時以預設範本重建主報價(與批次報價同基準),僅保留客戶,避免前次報價的一次性費用、外購件等殘留污染 */
 function resetQuoteForDrawing() {
   const keepCustomer = quote.customer;
-  quote = drawingQuote();
+  quote = defaultQuote();
   quote.customer = keepCustomer;
-}
-function surfaceProcSets(sets) {
-  const out = [], seen = {};
-  (sets || []).forEach(p => {
-    const id = p && p.set && p.set['surface.procId'];
-    if (id && !seen[id]) { seen[id] = true; out.push(p); }
-  });
-  return out;
-}
-function setSurfaceLayers(q, sets) {
-  const ps = surfaceProcSets(sets);
-  if (!ps.length) return;
-  q.surface.procId = ps[0].set['surface.procId'];
-  q.surface.extra = ps.slice(1).map(p => ({
-    procId:p.set['surface.procId'], area:num(q.surface.area), areaSource:q.surface.areaSource || ''
-  }));
-}
-function syncSurfaceLayerAreas(q) {
-  (q.surface.extra || []).forEach(it => { it.area = num(q.surface.area); it.areaSource = q.surface.areaSource || ''; });
-}
-function addSurfaceAreaReview(q) {
-  if (!q || !q.surface || !q.surface.on) return;
-  const layers = [{ procId:q.surface.procId, area:q.surface.area, areaSource:q.surface.areaSource }].concat(q.surface.extra || []);
-  for (let i = 0; i < layers.length; i++) {
-    const it = layers[i], src = it.areaSource, nth = layers.length > 1 ? '第 ' + (i + 1) + ' 道' : '';
-    if (!(num(it.area) > 0)) {
-      addReview(q, 'surface.area', nth + '表面處理面積未辨識,目前按 0 計算;請填各道工藝實際處理面積。');
-      return;
-    }
-    if (src === '2d-double' || src === 'pdf-double') {
-      addReview(q, 'surface.area', nth + '表面處理面積目前為雙面展開估算,不含側壁、盲孔或遮蔽;請按實際處理範圍確認。');
-      return;
-    }
-    if (src === 'step-envelope') {
-      addReview(q, 'surface.area', nth + '表面處理面積以 STEP / STP 六面包絡估算,非實體真實表面積;請確認或改填實際面積。');
-      return;
-    }
-  }
-}
-function reviewSurfaceArea(q) {
-  if (!q.surface.on) return;
-  syncSurfaceLayerAreas(q);
-  addSurfaceAreaReview(q);
-}
-function reviewHeatWeight(q) {
-  if (q && q.heat && q.heat.on && !(num(q.heat.kg) > 0)) addReview(q, 'heat.kg', '熱處理重量未辨識,目前熱處理費按 0 計算;請填實際重量 kg/件。');
-}
-function configureDrawingWeld(q, nt, sets) {
-  const wantsWeld = (sets || []).some(p => p.weldKind === 'weld');
-  const wantsRivet = (sets || []).some(p => p.weldKind === 'rivet');
-  if (!wantsWeld && !wantsRivet) return;
-  q.weld.weldLen = wantsWeld && num(nt.weldLen) > 0 ? num(nt.weldLen) : 0;
-  q.weld.rivets = wantsRivet && num(nt.rivets) > 0 ? num(nt.rivets) : 0;
-  q.weld.fixtureMin = num(nt.fixtureMin) > 0 ? num(nt.fixtureMin) : 0;
-  if (wantsWeld && !(q.weld.weldLen > 0)) addReview(q, 'weld.weldLen', '圖面有焊接標註但焊道總長未辨識,目前焊接費按 0 計算;請填總長 mm。');
-  if (wantsRivet && !(q.weld.rivets > 0)) addReview(q, 'weld.rivets', '圖面有鉚接標註但鉚點數未辨識,目前鉚接費按 0 計算;請填實際點數。');
-  if (!(q.weld.fixtureMin > 0)) addReview(q, 'weld.fixtureMin', '治具架設時間未標註,目前按 0 計算;如需專用治具請補一次性架設時間。');
-}
-function configureDrawingSheet(q, nt, sets) {
-  if (!q.sheet.on) return;
-  q.sheet.bends = num(nt.bends) > 0 ? num(nt.bends) : 0;
-  q.sheet.bendRequired = (sets || []).some(p => p.bendKind);
-  if (q.sheet.bendRequired && !(q.sheet.bends > 0)) addReview(q, 'sheet.bends', '圖面有折彎標註但未寫刀數,目前折彎費按 0 計算;請填實際刀數。');
-  if (!(num(q.sheet.t) > 0)) addReview(q, 'sheet.t', '板厚未辨識,目前材料費與熱處理重量可能按 0 計算;請填實際板厚 mm。');
-}
-function preparePdfDrawing(q, nt, blockPart, anyCncSet, anySheetSet) {
-  if (blockPart || anyCncSet) {
-    q.cnc.L = 0; q.cnc.W = 0; q.cnc.H = 0;
-    q.cnc.removeVol = 0; q.cnc.finishMin = 0; q.cnc.faceMin = 0;
-    q.cnc.setups = 0; q.cnc.tools = 0; q.cnc.progMin = 0;
-    addReview(q, 'cnc.removeVol', 'PDF 文字無法提供實體內部幾何,粗加工、裝夾、換刀與程式工時未自行假設;請依工藝補移除體積及必要工時。');
-    if (!nt.size) addReview(q, 'cnc.L', 'PDF 未辨識「長×寬×厚」外形,目前毛坯尺寸按 0;請填實際尺寸。');
-  }
-  if (!blockPart && (anySheetSet || nt.material)) {
-    q.sheet.L = 0; q.sheet.W = 0; q.sheet.cutLen = 0; q.sheet.holes = 0; q.sheet.formMin = 0;
-    q.sheet.t = num(nt.thickness) > 0 ? num(nt.thickness) : 0;
-    if (!nt.size) addReview(q, 'sheet.L', 'PDF 未辨識完整展開外形,目前展開長寬與切割線長按 0;請填實際展開資料。');
-  }
 }
 
 function applyDrawing(auto, ov) {
@@ -11172,14 +10930,6 @@ function applyDrawing(auto, ov) {
     }
     return;
   }
-  if (ov && ov.manualQuote) {
-    quote = mergeQuote(deep(ov.manualQuote));
-    bindQuoteForm();
-    recalcAndSave();
-    drawPending = false;
-    toast('已載入第 ' + (ov.srcPage || ov.page || '') + ' 張的人工確認參數');
-    return;
-  }
   const g = d.geom || {}, nt = d.notes || {};
   const applied = [];
   const matRow = nt.material ? settings.materials.find(x => x.id === nt.material) : null;
@@ -11197,15 +10947,9 @@ function applyDrawing(auto, ov) {
   const is3D = d.kind === 'stl' || d.kind === 'step' || d.kind === 'stp';
   // 2D DXF:DWG 圖檔多為 CNC 塊材件。塊材材質、或 DWG 轉檔且材質未辨識、未勾選板金工藝時,以 CNC 估算
   const dxfAsBlock = d.kind === 'dxf' && (blockPart || (!!d.fromDwg && !matRow && !anySheetSet));
-  if (d.kind === 'pdf') preparePdfDrawing(quote, nt, blockPart, anyCncSet, anySheetSet);
-  if (is3D && !matRow) addReview(quote, 'cnc.matId', '3D 檔不含已辨識材質,目前暫用 AL6061 估價;請在 CNC 材質欄確認。');
   if (d.kind === 'dxf') {
     if (dxfAsBlock) {
-      if (!blockPart) {
-        quote.cnc.matId = 's45c';
-        applied.push('材質未辨識,暫用 S45C 塊材(待確認)');
-        addReview(quote, 'cnc.matId', 'DWG 材質未辨識,目前暫用 S45C;請在 CNC 材質欄確認,未確認前不納入訓練學習。');
-      }
+      if (!blockPart) { quote.cnc.matId = 's45c'; applied.push('材質未辨識,預設 S45C 塊材'); }
       if (g.xLen > 0 && g.yLen > 0) {
         const env = dxfAutoCnc(quote, g, blockPart ? nt.material : 's45c');
         applied.push(`CNC 毛坯 ${env.L}×${env.W}×${env.H}(幾何+留量 ${DXF_STOCK.margin} mm${env.hNc ? `,厚 ${env.H} 取 N_C 標註` : ''})`);
@@ -11215,7 +10959,6 @@ function applyDrawing(auto, ov) {
       if (!quote.cnc.on) { quote.cnc.on = true; applied.push('CNC 啟用(2D 塊材件)'); }
       if (anySurfaceSet && g.xLen > 0 && g.yLen > 0) {
         quote.surface.area = Math.max(0.01, Math.round(2 * g.xLen * g.yLen / 1e4) / 100);
-        quote.surface.areaSource = '2d-double';
         applied.push(`表面積 ${quote.surface.area} m²(雙面估算)`);
       }
       quote.sheet.on = false;
@@ -11226,13 +10969,11 @@ function applyDrawing(auto, ov) {
       quote.sheet.W = Math.round(g.yLen * 10) / 10;
       quote.sheet.holes = g.holes;
       quote.sheet.formMin = dxfSheetFormMin(g);
-      quote.sheet.t = num(nt.thickness) > 0 ? num(nt.thickness) : 0;
       applied.push(quote.sheet.formMin > 0 ? `板金幾何(成形加工 ${fmt1(quote.sheet.formMin)} min)` : '板金幾何');
       if (anySurfaceSet) {
         const a = 2 * (g.xLen * g.yLen) / 1e6; // 雙面展開面積估算
         if (a > 0) {
           quote.surface.area = Math.max(0.01, Math.round(a * 100) / 100);
-          quote.surface.areaSource = '2d-double';
           applied.push(`表面積 ${quote.surface.area} m²(雙面估算)`);
         }
       }
@@ -11252,10 +10993,7 @@ function applyDrawing(auto, ov) {
     } else {
       quote.sheet.L = nt.size.L; quote.sheet.W = nt.size.W; quote.sheet.t = nt.size.T;
       if (!quote.sheet.on) { quote.sheet.on = true; applied.push('板金啟用(依外形尺寸標註)'); }
-      if (anySurfaceSet) {
-        quote.surface.area = Math.max(0.01, Math.round(2 * nt.size.L * nt.size.W / 1e4) / 100);
-        quote.surface.areaSource = 'pdf-double';
-      }
+      if (anySurfaceSet) quote.surface.area = Math.max(0.01, Math.round(2 * nt.size.L * nt.size.W / 1e4) / 100);
       applied.push(`外形尺寸 ${nt.size.L}×${nt.size.W}×${nt.size.T}(標註)`);
     }
   }
@@ -11272,7 +11010,6 @@ function applyDrawing(auto, ov) {
     Object.keys(p.set).forEach(k => set(quote, k, p.set[k]));
     procDone.push(p.label);
   });
-  setSurfaceLayers(quote, checkedSets);
   if (blockPart && !anySheetSet && quote.sheet.on) { quote.sheet.on = false; applied.push('板金關閉(塊材件)'); }
   if (procDone.length) applied.push('製程 ' + procDone.length + ' 項');
   if (anyHeatSet && quote.heat.on) {
@@ -11292,10 +11029,6 @@ function applyDrawing(auto, ov) {
     if (!anyHeatSet && quote.heat.on) { quote.heat.on = false; offN++; }
     if (offN) applied.push('關閉未標註製程 ' + offN + ' 張');
   }
-  configureDrawingSheet(quote, nt, checkedSets);
-  configureDrawingWeld(quote, nt, checkedSets);
-  reviewSurfaceArea(quote);
-  reviewHeatWeight(quote);
   if (nt.tol) { quote.cnc.tol = nt.tol; applied.push('公差等級'); }
   if (nt.qty) { quote.qty = nt.qty; applied.push('數量 ' + nt.qty); }
   else if (ov) { quote.qty = 1; applied.push('數量 1(批次基準)'); } // 套用批次列時與該列計價數量一致
@@ -11314,10 +11047,8 @@ function applyDrawing(auto, ov) {
   const btn = $('#btnApplyDetect');
   if (btn) btn.textContent = '重新套用勾選項目';
   const msg = applied.join('、');
-  const reviewN = reviewTexts(quote).length;
-  const reviewMsg = reviewN ? `;待確認 ${reviewN} 項已列於估價結果` : '';
   if (!msg) toast(auto ? '未偵測到可自動帶入的資訊,請手動填寫' : '無可套用項目');
-  else toast(auto ? '一鍵導入完成:' + msg + ',報價已更新' + reviewMsg : '已套用:' + msg + ',請確認各製程參數' + reviewMsg);
+  else toast(auto ? '一鍵導入完成:' + msg + ',報價已更新' : '已套用:' + msg + ',請確認各製程參數');
 }
 
 /* ================= 多圖紙 PDF:逐頁分類批次報價 ================= */
@@ -11337,7 +11068,7 @@ function renderMultiDetect(d) {
       <button type="button" class="btn primary" id="btnBatchQuote">批次報價(依圖紙)</button>
       <button type="button" class="btn" id="btnBatchCsv" style="display:none">匯出 CSV</button>
     </div>
-    <div class="muted" id="batchHint" style="margin-top:6px;font-size:12px">批次報價會標示每張圖的待確認參數;點「修正」帶入主報價,修改後「回寫」保存,未辨識的關鍵數量不再借用範例值。</div>`;
+    <div class="muted" id="batchHint" style="margin-top:6px;font-size:12px">批次報價以預設工序參數計算(幾何需 DXF / 3D 或逐件微調);每列「套用」會把該頁分類帶入主報價表。</div>`;
 }
 function batchSizeText(pg, nt) {
   const g = pg.geom;
@@ -11366,43 +11097,36 @@ function runBatchQuote() {
 /* 單張批次列計算;批次表「材質」欄改選時以同一函式重算(2026-12-14:圖面文字層缺失/筆畫字型時的手動修正入口) */
 function computeBatchRow(pg, i) {
   const nt = pg.notes || {};
-  let mat = nt.material ? settings.materials.find(x => x.id === nt.material) : null;
-  const sets = (nt.procs || []).filter(p => p.set);
-  const hasCnc = sets.some(p => p.set['cnc.on']);
-  const hasSheet = sets.some(p => p.set['sheet.on']);
-  const hasWeld = sets.some(p => p.set['weld.on']);
-  const hasSurf = sets.some(p => p.set['surface.on']);
-  const hasHeat = sets.some(p => p.set['heat.on']);
-  const geom = pg.geom;
-  const isDxf = pg.kind === 'dxf' && !!geom;
-  const is3D = (pg.kind === 'stl' || pg.kind === 'step' || pg.kind === 'stp') && !!geom;
-  const blockPart = !!(mat && mat.type === 'block');
-  const dxfBlock = isDxf && (blockPart || (!!pg.fromDwg && !mat && !hasSheet));
-  const ok = !!(mat || sets.length || isDxf || is3D || pg.manualQuote);
-  const qty = Math.max(1, Math.floor(num(nt.qty, 1)) || 1);
-  let calc = null;
-  let q = null;
-  if (ok) {
-    if (pg.manualQuote) {
-      q = mergeQuote(deep(pg.manualQuote));
-      q.qty = qty;
-    } else {
-      q = drawingQuote();
+    let mat = nt.material ? settings.materials.find(x => x.id === nt.material) : null;
+    const sets = (nt.procs || []).filter(p => p.set);
+    const hasCnc = sets.some(p => p.set['cnc.on']);
+    const hasSheet = sets.some(p => p.set['sheet.on']);
+    const hasWeld = sets.some(p => p.set['weld.on']);
+    const hasSurf = sets.some(p => p.set['surface.on']);
+    const hasHeat = sets.some(p => p.set['heat.on']);
+    // 同頁多種表面處理時取「最後一項」,與套用(依序套用、後蓋前)保持一致
+    const surfPs = sets.filter(p => p.set['surface.procId']);
+    const surfP = surfPs.length ? surfPs[surfPs.length - 1] : null;
+    const geom = pg.geom;
+    const isDxf = pg.kind === 'dxf' && !!geom;
+    const is3D = (pg.kind === 'stl' || pg.kind === 'step' || pg.kind === 'stp') && !!geom;
+    const blockPart = !!(mat && mat.type === 'block');
+    // 2D DXF:DWG 圖檔多為 CNC 塊材件(與單張套用一致)
+    const dxfBlock = isDxf && (blockPart || (!!pg.fromDwg && !mat && !hasSheet));
+    const ok = !!(mat || sets.length || isDxf || is3D);
+    const qty = Math.max(1, nt.qty || 1);
+    let calc = null;
+    let q = null;
+    if (ok) {
+      q = defaultQuote();
       q.qty = qty;
       if (mat) { if (blockPart) q.cnc.matId = mat.id; else q.sheet.matId = mat.id; }
       q.cnc.on = dxfBlock || blockPart || hasCnc;
       q.sheet.on = hasSheet || (!!mat && !blockPart);
-      if (pg.kind === 'pdf') preparePdfDrawing(q, nt, blockPart, hasCnc, hasSheet);
       if (dxfBlock) {
-        if (!mat) {
-          q.cnc.matId = 's45c';
-          addReview(q, 'cnc.matId', 'DWG 材質未辨識,目前暫用 S45C;請在批次材質欄確認,未確認前不納入訓練學習。');
-        }
+        if (!mat) q.cnc.matId = 's45c';
         if (geom.xLen > 0 && geom.yLen > 0) dxfAutoCnc(q, geom, q.cnc.matId);
-        if (hasSurf && geom.xLen > 0 && geom.yLen > 0) {
-          q.surface.area = Math.max(0.01, Math.round(2 * geom.xLen * geom.yLen / 1e4) / 100);
-          q.surface.areaSource = '2d-double';
-        }
+        if (hasSurf && geom.xLen > 0 && geom.yLen > 0) q.surface.area = Math.max(0.01, Math.round(2 * geom.xLen * geom.yLen / 1e4) / 100); // 雙面估算
       } else if (isDxf) {
         q.sheet.on = true;
         q.sheet.cutLen = Math.round(geom.cutLen);
@@ -11410,50 +11134,34 @@ function computeBatchRow(pg, i) {
         q.sheet.W = Math.round(geom.yLen * 10) / 10;
         q.sheet.holes = geom.holes;
         q.sheet.formMin = dxfSheetFormMin(geom);
-        q.sheet.t = num(nt.thickness) > 0 ? num(nt.thickness) : 0;
-        if (hasSurf) {
-          q.surface.area = Math.max(0.01, Math.round(2 * geom.xLen * geom.yLen / 1e4) / 100);
-          q.surface.areaSource = '2d-double';
-        }
+        if (hasSurf) q.surface.area = Math.max(0.01, Math.round(2 * geom.xLen * geom.yLen / 1e4) / 100); // 雙面估算
       }
       if (is3D) {
         q.cnc.on = true;
-        if (!mat) addReview(q, 'cnc.matId', '3D 檔不含已辨識材質,目前暫用 AL6061 估價;請在批次材質欄確認。');
         cncAuto3D(q, geom, q.cnc.matId, pg.kind);
       }
-      if (pg.kind === 'pdf' && nt.size) {
+      if (nt.size) {
         if (blockPart) { q.cnc.L = nt.size.L; q.cnc.W = nt.size.W; q.cnc.H = nt.size.T; }
         else {
-          q.sheet.on = true;
           q.sheet.L = nt.size.L; q.sheet.W = nt.size.W; q.sheet.t = nt.size.T;
-          if (hasSurf) {
-            q.surface.area = Math.max(0.01, Math.round(2 * nt.size.L * nt.size.W / 1e4) / 100);
-            q.surface.areaSource = 'pdf-double';
-          }
+          if (hasSurf) q.surface.area = Math.max(0.01, Math.round(2 * nt.size.L * nt.size.W / 1e4) / 100);
         }
       }
       q.weld.on = hasWeld;
       q.surface.on = hasSurf;
       q.heat.on = hasHeat;
-      /* 與單張套用一致:機型、切割方式、熱處理類型等全部套用,不再只套表面處理。 */
-      sets.forEach(p => Object.keys(p.set).forEach(k => set(q, k, p.set[k])));
-      setSurfaceLayers(q, sets);
-      if (hasHeat) q.heat.kg = quoteStockKg(q);
+      if (hasHeat) q.heat.kg = quoteStockKg(q); // 毛坯重量(與單張套用一致)
+      if (surfP) q.surface.procId = surfP.set['surface.procId'];
       if (nt.tol) q.cnc.tol = nt.tol;
-      if (nt.tol && nt.tol !== 'normal' && q.cnc.on && num(q.cnc.finishMin) === 0) q.cnc.finishMin = nt.tol === 'high' ? 10 : 5;
-      configureDrawingSheet(q, nt, sets);
-      configureDrawingWeld(q, nt, sets);
-      reviewSurfaceArea(q);
-      reviewHeatWeight(q);
+      if (nt.tol && nt.tol !== 'normal' && q.cnc.on && num(q.cnc.finishMin) === 0) q.cnc.finishMin = nt.tol === 'high' ? 10 : 5; // 與套用一致:精修工時預填
+      if (nt.bends) q.sheet.bends = nt.bends;
+      calc = compute(q, null, qty);
+      if (!mat) {
+        const mid = q.sheet.on && !blockPart ? q.sheet.matId : q.cnc.matId;
+        mat = settings.materials.find(x => x.id === mid) || null;
+      }
     }
-    calc = compute(q, null, qty);
-    if (!mat) {
-      const mid = q.sheet.on && !blockPart ? q.sheet.matId : q.cnc.matId;
-      mat = settings.materials.find(x => x.id === mid) || null;
-    }
-  }
   return { page: i + 1, srcPage: pg.srcPage || (i + 1), file: pg.file || '', size: batchSizeText(pg, nt), nt, mat, ok, qty, calc, q, pg,
-    review:reviewTexts(q), confirmed:!!pg.manualQuote,
     proc: (sets.length ? batchProcText(nt) : dxfBlock ? 'CNC(2D 塊材)' : isDxf ? '板金(幾何)' : is3D ? 'CNC(3D 幾何)' : batchProcText(nt)) };
 }
 function renderBatchRows(silent) {
@@ -11464,15 +11172,8 @@ function renderBatchRows(silent) {
     const nt = r.nt;
     const tolTxt = nt.tol ? TOL_SHORT[nt.tol] : '—';
     if (r.ok) { okN++; sumQty += r.qty; totalPre += r.calc.preTax; totalWith += r.calc.withTax; }
+    const applyBtn = r.ok ? `<button type="button" class="btn" data-pageapply="${i}">套用</button>` : '<span class="muted">—</span>';
     const act = r.page === batchActivePage ? ' class="active"' : '';
-    const reviewN = (r.review || reviewTexts(r.q)).length;
-    const reviewTitle = (r.review || []).join('\n');
-    const reviewHtml = !r.ok ? '—' : reviewN
-      ? `<span style="color:#b45309;font-weight:700" title="${esc(reviewTitle)}">待確認 ${reviewN}</span>`
-      : (r.confirmed ? '<span style="color:#15803d">已確認</span>' : '<span class="muted">自動</span>');
-    const applyBtn = r.ok
-      ? `<button type="button" class="btn" data-pageapply="${i}">${reviewN ? '修正' : '套用'}</button>` + (act ? ` <button type="button" class="btn primary" data-pagewrite="${i}" title="將目前主報價的人工修正保存到此張圖並重算">回寫</button>` : '')
-      : '<span class="muted">—</span>';
     const mins = r.ok && r.calc.timeMin != null ? `${fmt1(r.calc.timeMin)} 分` : '—';
     const waste = r.ok && r.calc.wastePct != null ? `${r.calc.wastePct}%` : '—';
     const noSize = !r.size || r.size === '—';
@@ -11494,26 +11195,24 @@ function renderBatchRows(silent) {
       <td class="num">${r.ok ? fmt(r.calc.unitPre) : '—'}</td>
       <td class="num">${r.ok ? fmt(r.calc.unitWith) : '—'}</td>
       <td class="num">${r.ok ? fmt(r.calc.withTax) : '—'}</td>
-      <td>${reviewHtml}</td>
       <td>${applyBtn}</td>
     </tr>`;
   }).join('');
   area.innerHTML = `<table class="batch-table">
-    <thead><tr><th class="num">頁</th><th>材質</th><th class="num">尺寸</th><th>工藝</th><th>公差</th><th class="num">工時</th><th class="num">損耗</th><th class="num">數量</th><th class="num">未稅價</th><th class="num">含稅價</th><th class="num">小計</th><th>審核</th><th>操作</th></tr></thead>
+    <thead><tr><th class="num">頁</th><th>材質</th><th class="num">尺寸</th><th>工藝</th><th>公差</th><th class="num">工時</th><th class="num">損耗</th><th class="num">數量</th><th class="num">未稅價</th><th class="num">含稅價</th><th class="num">小計</th><th>操作</th></tr></thead>
     <tbody>${trs}</tbody>
     <tfoot>
-      <tr><td colspan="7">合計(可計價 ${okN} / ${batchRows.length} 張)</td><td class="num">${sumQty}</td><td class="num"></td><td class="num"></td><td class="num">${fmt(totalWith)}</td><td></td><td></td></tr>
-      <tr><td colspan="10" class="muted">未稅合計</td><td class="num">${fmt(totalPre)}</td><td></td><td></td></tr>
+      <tr><td colspan="7">合計(可計價 ${okN} / ${batchRows.length} 張)</td><td class="num">${sumQty}</td><td class="num"></td><td class="num"></td><td class="num">${fmt(totalWith)}</td><td></td></tr>
+      <tr><td colspan="10" class="muted">未稅合計</td><td class="num">${fmt(totalPre)}</td><td></td></tr>
     </tfoot>
   </table>`;
   const csvBtn = $('#btnBatchCsv');
   if (csvBtn) csvBtn.style.display = '';
   const hint = $('#batchHint');
-  const reviewRows = batchRows.filter(r => r.ok && (r.review || []).length).length;
   if (hint) hint.innerHTML = batchActivePage
-    ? `主報價已同步第 ${batchActivePage} 張;請在左側製程卡片修正待確認參數,再按此列「回寫」保存並重算。${reviewRows ? `目前 ${reviewRows} 張仍待確認;` : '所有可計價圖紙均已完成參數確認;'}「≈」尺寸仍屬圖面標註推估。`
-    : `批次報價會列出每張圖的待確認項目;點「修正」帶入主報價,修改後「回寫」即可保存該張參數。${reviewRows ? `目前 ${reviewRows} 張待確認。` : ''}`;
-  if (!silent) toast(`批次報價完成:可計價 ${okN} / ${batchRows.length} 張,含稅合計 ¥ ${fmt(totalWith)}${reviewRows ? `;${reviewRows} 張待確認` : ''}`);
+    ? `主報價已同步第 ${batchActivePage} 張(右側估價結果);點其他列「套用」可切換。尺寸欄以 DXF / 3D 幾何或圖面「長×寬×厚」為準,「≈」為圖面標註最大兩值推估;工時為時間型製程合計,損耗依材料利用率換算;材質欄可改選後即時重算(圖面無文字層時手動指定)。`
+    : '批次報價逐張圖紙計算;尺寸欄以 DXF / 3D 幾何或「長×寬×厚」標註為準,「≈」為推估值,每列「套用」會把該張圖紙分類帶入主報價表;材質欄可改選後即時重算。';
+  if (!silent) toast(`批次報價完成:可計價 ${okN} / ${batchRows.length} 張,含稅合計 ¥ ${fmt(totalWith)}`);
   renderBatchSummary();
 }
 /* 批次表材質欄:可改選材質並即時重算(圖面無文字層/筆畫字型時只有此手動入口) */
@@ -11524,20 +11223,13 @@ function batchMatCell(r, i) {
   const opts = settings.materials.filter(m => m.type === curType);
   const list = `<option value=""${curId ? '' : ' selected'}>未辨識(auto)</option>` +
     opts.map(m => `<option value="${esc(m.id)}"${m.id === curId ? ' selected' : ''}>${esc(m.name)}</option>`).join('');
-  return `<select class="matsel" data-matrow="${i}" title="選取實際材質後即時重算,並清除此列的材質待確認狀態">${list}</select>`;
+  return `<select class="matsel" data-matrow="${i}" title="可修正此列材質:圖面無文字層(筆畫字型)時僅會預設 S45C;改選後即時重算">${list}</select>`;
 }
 function setBatchRowMaterial(i, matId) {
   const row = batchRows && batchRows[i];
   if (!row || !row.pg) return;
   row.pg.notes = row.pg.notes || {};
   row.pg.notes.material = matId || null;
-  if (row.pg.manualQuote) {
-    const mq = row.pg.manualQuote;
-    const m = settings.materials.find(x => x.id === matId);
-    if (m && m.type === 'block') mq.cnc.matId = matId;
-    else if (m) mq.sheet.matId = matId;
-    mq.review = (mq.review || []).filter(r => r && r.key !== 'cnc.matId' && r.key !== 'sheet.matId');
-  }
   const wasActive = row.page === batchActivePage;
   batchRows[i] = computeBatchRow(row.pg, i);
   if (wasActive) applyDrawing(false, row.pg); // 主報價同步新材質單價
@@ -11546,38 +11238,6 @@ function setBatchRowMaterial(i, matId) {
   else { renderBatchRows(true); recalc(); }
   const nr = batchRows[i];
   toast(`第 ${nr.page} 張材質${matId && nr.mat ? '已改為 ' + nr.mat.name : '已還原(自動)'};未稅單價 ¥ ${nr.ok ? fmt(nr.calc.unitPre) : '—'}`);
-}
-/* 將主報價的人工修正保存回作用中的圖紙;後續批次重算、材質變更與訓練都沿用已確認參數。 */
-function writebackBatchRow(i) {
-  const row = batchRows && batchRows[i];
-  if (!row || !row.ok || !row.pg) return;
-  const pg = row.pg;
-  pg.manualQuote = deep(quote);
-  pg.notes = pg.notes || {};
-  const nt = pg.notes;
-  nt.qty = Math.max(1, Math.floor(num(quote.qty, 1)) || 1);
-  const mid = quote.cnc.on ? quote.cnc.matId : (quote.sheet.on ? quote.sheet.matId : '');
-  if (mid) { nt.material = mid; nt.matSource = 'manual'; }
-  if (quote.sheet.on) {
-    nt.thickness = num(quote.sheet.t);
-    nt.bends = num(quote.sheet.bends);
-  }
-  if (quote.weld.on) {
-    nt.weldLen = num(quote.weld.weldLen);
-    nt.rivets = num(quote.weld.rivets);
-    nt.fixtureMin = num(quote.weld.fixtureMin);
-  }
-  batchActivePage = row.page;
-  /* 先更新這一列,再重學;否則第一次 trainRefresh 仍可能讀到回寫前的舊 q。 */
-  batchRows[i] = computeBatchRow(pg, i);
-  if (trainHasVendor()) trainRefresh(true);
-  else {
-    renderBatchRows(true);
-    recalc();
-  }
-  const nr = batchRows[i];
-  const left = (nr.review || []).length;
-  toast(`第 ${nr.page} 張已回寫;未稅單價 ¥ ${fmt(nr.calc.unitPre)}${left ? `;仍有 ${left} 項待確認` : ';參數已確認'}`);
 }
 /* 整份報價彙總:所有可計價圖紙的工藝成本、管理費、利潤、稅金(用於估價結果主卡與成本結構) */
 function batchAggregate() {
@@ -11629,11 +11289,9 @@ function renderBatchSummary() {
     const mins = r.ok && r.calc.timeMin != null ? `${fmt1(r.calc.timeMin)} 分` : '—';
     const waste = r.ok && r.calc.wastePct != null ? `${r.calc.wastePct}%` : '—';
     const line2 = `尺寸 ${esc(r.size || '—')} · 工時 ${mins} · 損耗 ${waste}`;
-    const rv = r.review || [];
-    const line3 = rv.length ? `<br><span style="color:#b45309" title="${esc(rv.join('\n'))}">待確認 ${rv.length} 項:${esc(rv[0])}${rv.length > 1 ? '…' : ''}</span>` : '';
     return `<tr${cls}>
       <td class="num">${r.page}</td>
-      <td>${r.ok && r.mat ? esc(r.mat.name) : '<span class="muted">未辨識</span>'}<br><span class="muted">${line1}</span><br><span class="muted">${line2}</span>${line3}</td>
+      <td>${r.ok && r.mat ? esc(r.mat.name) : '<span class="muted">未辨識</span>'}<br><span class="muted">${line1}</span><br><span class="muted">${line2}</span></td>
       <td class="num">${r.qty}</td>
       <td class="num">${r.ok ? fmt(r.calc.unitWith) : '—'}</td>
       <td class="num">${r.ok ? fmt(r.calc.withTax) : '—'}</td>
@@ -11651,19 +11309,18 @@ function renderBatchSummary() {
       <tr class="sub"><td colspan="2">合計 ${okRows.length} 項</td><td class="num">${sumQty}</td><td class="num"></td><td class="num">${fmt(totalWith)}</td></tr>
       <tr><td colspan="4" class="muted">未稅合計</td><td class="num">${fmt(totalPre)}</td></tr>
     </table>
-    <div class="muted" style="margin-top:6px;font-size:12px">單價依每張圖紙數量與已辨識參數計算,含管理費、利潤與稅金;標示「待確認」者仍有費用可能按 0 或估算值計入,請在批次表點「修正」並「回寫」。「≈」尺寸為圖面標註推估。</div>`;
+    <div class="muted" style="margin-top:6px;font-size:12px">單價依每張圖紙數量以預設工序計算,含管理費、利潤與稅金;尺寸取自幾何或圖面標註(「≈」為圖面標註推估),工時為時間型製程合計,損耗依材料利用率;批次表的「套用」可切換下方主報價單件明細。</div>`;
 }
 function downloadBatchCsv() {
   if (!batchRows) return;
   const q = s => '"' + String(s == null ? '' : s).replace(/"/g, '""') + '"';
-  const head = ['檔案', '頁碼', '材質', '尺寸 (mm)', '工藝', '公差', '工時 (分)', '損耗 (%)', '檢驗重點', '數量', '未稅單價', '含稅單價', '含稅小計', '審核狀態', '待確認項目'];
+  const head = ['檔案', '頁碼', '材質', '尺寸 (mm)', '工藝', '公差', '工時 (分)', '損耗 (%)', '檢驗重點', '數量', '未稅單價', '含稅單價', '含稅小計'];
   const lines = batchRows.map(r => [r.file || '', r.page, r.ok && r.mat ? r.mat.name : '未辨識', r.size || '', r.proc || batchProcText(r.nt), r.nt.tol ? TOL_SHORT[r.nt.tol] : '',
     r.ok && r.calc.timeMin != null ? Math.round(r.calc.timeMin * 10) / 10 : '', r.ok && r.calc.wastePct != null ? r.calc.wastePct : '',
     (r.nt.dims && r.nt.dims.length) ? r.nt.dims.join('、') : '', r.qty,
-    r.ok ? Math.round(r.calc.unitPre) : '', r.ok ? Math.round(r.calc.unitWith) : '', r.ok ? Math.round(r.calc.withTax) : '',
-    r.ok ? ((r.review || []).length ? '待確認' : (r.confirmed ? '已確認' : '自動')) : '未辨識', (r.review || []).join('；')].map(q).join(','));
+    r.ok ? Math.round(r.calc.unitPre) : '', r.ok ? Math.round(r.calc.unitWith) : '', r.ok ? Math.round(r.calc.withTax) : ''].map(q).join(','));
   const totalWith = batchRows.filter(r => r.ok).reduce((s, r) => s + r.calc.withTax, 0);
-  lines.push(['', '', '', '', '', '', '', '', '', '', '', '含稅合計', Math.round(totalWith), '', ''].map(q).join(','));
+  lines.push(['', '', '', '', '', '', '', '', '', '', '', '含稅合計', Math.round(totalWith)].map(q).join(','));
   const csv = '\uFEFF' + head.map(q).join(',') + '\n' + lines.join('\n');
   const blob = new Blob([csv], { type:'text/csv;charset=utf-8' });
   const a = document.createElement('a');
@@ -11758,8 +11415,6 @@ $('#drawDetect').addEventListener('click', e => {
   if (e.target.closest('#btnApplyDetect')) { applyDrawing(); return; }
   if (e.target.closest('#btnBatchQuote')) { runBatchQuote(); return; }
   if (e.target.closest('#btnBatchCsv')) { downloadBatchCsv(); return; }
-  const pw = e.target.closest('[data-pagewrite]');
-  if (pw) { writebackBatchRow(+pw.dataset.pagewrite); return; }
   const pa = e.target.closest('[data-pageapply]');
   if (pa && drawParsed && drawParsed.pages && drawParsed.pages[+pa.dataset.pageapply]) {
     const idx = +pa.dataset.pageapply;
@@ -11942,25 +11597,15 @@ const RATE_SCHEMA = [
     { k:'rivetMinPerPoint', label:'每鉚點時間', unit:'min' },
     { k:'rivetPcsPrice', label:'鉚釘單價', unit:'元/顆' }
   ]},
-  { title:'熱處理(各類型獨立計價)', items:[
-    { k:'heatPerKg', label:'淬火', unit:'元/kg' },
-    { k:'heatMinCharge', label:'淬火最低收費', unit:'元/批' },
-    { k:'heatTemperPerKg', label:'回火', unit:'元/kg' },
-    { k:'heatTemperMinCharge', label:'回火最低收費', unit:'元/批' },
-    { k:'heatQuenchTemperPerKg', label:'調質(淬火＋回火)', unit:'元/kg' },
-    { k:'heatQuenchTemperMinCharge', label:'調質最低收費', unit:'元/批' },
-    { k:'heatInductionPerKg', label:'高週波', unit:'元/kg' },
-    { k:'heatInductionMinCharge', label:'高週波最低收費', unit:'元/批' },
-    { k:'heatCarburizingPerKg', label:'滲碳', unit:'元/kg' },
-    { k:'heatCarburizingMinCharge', label:'滲碳最低收費', unit:'元/批' },
-    { k:'heatNitridingPerKg', label:'氮化', unit:'元/kg' },
-    { k:'heatNitridingMinCharge', label:'氮化最低收費', unit:'元/批' }
+  { title:'熱處理', items:[
+    { k:'heatPerKg', label:'熱處理(淬火)', unit:'元/kg' },
+    { k:'heatMinCharge', label:'熱處理最低收費', unit:'元/批' }
   ]},
   { title:'組裝 / 管銷', items:[
     { k:'assemblyPerMin', label:'組裝人工', unit:'元/min' },
     { k:'overheadPct', label:'管理費', unit:'%' },
-    { k:'profitPct', label:'利潤(可自行設定)', unit:'%' },
-    { k:'taxPct', label:'營業稅(固定)', unit:'%' }
+    { k:'profitPct', label:'利潤', unit:'%' },
+    { k:'taxPct', label:'營業稅', unit:'%' }
   ]},
   { title:'2D 塊材自動估價', items:[
     { k:'bigFaceMinPerCm2', label:'大件面加工加成(毛坯表面)', unit:'min/cm²' },
@@ -11982,7 +11627,7 @@ function renderRates() {
       <div class="grid tight">
         ${g.items.map(it => `
           <label class="field"><span>${it.label} (${it.unit})</span>
-            <input type="number" step="any" data-s="rates.${it.k}" value="${nn(settings.rates[it.k], '')}"${it.k === 'taxPct' ? ' readonly aria-readonly="true" title="營業稅統一採 13%"' : ''}>
+            <input type="number" step="any" data-s="rates.${it.k}" value="${nn(settings.rates[it.k], '')}">
           </label>`).join('')}
       </div>
     </div>`).join('');
@@ -12016,15 +11661,6 @@ function renderSurfaceTable() {
 $('#tab-settings').addEventListener('input', onSettingsInput);
 $('#tab-settings').addEventListener('change', onSettingsInput);
 
-/* 利潤調整後,批次列與訓練基準也須以新費率重算,避免主畫面與批次合計不一致。 */
-function refreshBatchAfterProfitChange() {
-  if (trainHasVendor()) {
-    trainLearnFromCurrent();
-    renderTrain();
-  }
-  trainRemapBatch();
-}
-
 function onSettingsInput(e) {
   const t = e.target;
   if (t.dataset.s) {
@@ -12032,7 +11668,6 @@ function onSettingsInput(e) {
     set(settings, t.dataset.s, v);
     saveLS(LS.settings, settings);
     refreshSelects();
-    if (t.dataset.s.indexOf('rates.') === 0) refreshBatchAfterProfitChange();
     recalc();
   } else if (t.dataset.mf) {
     const m = settings.materials.find(x => x.id === t.dataset.mid);
@@ -12042,7 +11677,6 @@ function onSettingsInput(e) {
     else m[f] = num(t.value);
     saveLS(LS.settings, settings);
     refreshSelects();
-    refreshBatchAfterProfitChange();
     recalc();
   } else if (t.dataset.sf) {
     const p = settings.surface.find(x => x.id === t.dataset.sid);
@@ -12052,7 +11686,6 @@ function onSettingsInput(e) {
     else p[f] = num(t.value);
     saveLS(LS.settings, settings);
     refreshSelects();
-    refreshBatchAfterProfitChange();
     recalc();
   }
 }
@@ -12104,7 +11737,6 @@ $('#btnResetSettings').addEventListener('click', () => {
   renderSurfaceTable();
   $('#companyInput').value = '';
   refreshSelects();
-  refreshBatchAfterProfitChange();
   recalc();
   toast('已恢復預設值');
 });
@@ -12370,17 +12002,6 @@ function catTotal(c, cat) {
   return c.lines.filter(l => l.cat === cat).reduce((a, l) => a + l.batch, 0);
 }
 
-function pendingDrawingReviews() {
-  const out = [];
-  const rows = (batchRows || []).filter(r => r && r.ok && (r.review || []).length);
-  if (rows.length) {
-    rows.forEach(r => (r.review || []).forEach(t => out.push('第 ' + r.page + ' 張:' + t)));
-  } else {
-    reviewTexts(quote).forEach(t => out.push('主報價:' + t));
-  }
-  return out;
-}
-
 function buildSummaryText() {
   const c = compute();
   const L = [];
@@ -12399,12 +12020,6 @@ function buildSummaryText() {
   const tiers = tierData();
   if (tiers.length > 1) L.push('階梯未稅單價:' + tiers.slice(0, 6).map(t => `${fmt(t.q)}件 ¥ ${fmt(t.unitPre)}`).join(' / '));
   if (c.otfMode === 'separate' && c.otfTotal > 0) L.push(`一次性費用:¥ ${fmt(c.otfTotal)}(另計)`);
-  const pending = pendingDrawingReviews();
-  if (pending.length) {
-    L.push(`【草稿警示】尚有 ${pending.length} 項導圖參數待確認,下列金額不得視為最終正式報價:`);
-    pending.slice(0, 12).forEach(t => L.push('- ' + t));
-    if (pending.length > 12) L.push(`- 其餘 ${pending.length - 12} 項請於批次審核欄查看`);
-  }
   if (quote.note) L.push('備註:' + quote.note.replace(/\r?\n/g, ' / '));
   L.push(`有效期限:報價日起 ${num(settings.validDays, 30)} 天(${todayStr()})`);
   return L.join('\n');
@@ -12465,11 +12080,6 @@ function buildPrint() {
   if (Array.isArray(quote.inspect) && quote.inspect.length) {
     procBlock += `<div class="p-note" style="min-height:0"><b>檢驗重點:</b>${quote.inspect.map(t => esc(t)).join('、')}</div>`;
   }
-  const pending = pendingDrawingReviews();
-  const reviewBlock = pending.length ? `<div class="p-note" style="border:2px solid #b91c1c;color:#991b1b">
-    <b>草稿警示:尚有 ${pending.length} 項導圖參數待確認,本單不得視為最終正式報價。</b>
-    <div>${pending.slice(0, 30).map(t => esc(t)).join('<br>')}${pending.length > 30 ? '<br>其餘 ' + (pending.length - 30) + ' 項請於批次審核欄查看' : ''}</div>
-  </div>` : '';
 
   $('#print-area').innerHTML = `
     <div class="p-head">
@@ -12488,7 +12098,6 @@ function buildPrint() {
       <tr><td class="lab">客戶</td><td>${esc(quote.customer || '—')}</td><td class="lab">數量</td><td>${c.qty} 件</td></tr>
       <tr><td class="lab">品名</td><td>${esc(quote.partName || '—')}</td><td class="lab">圖號</td><td>${esc(quote.partNo || '—')}</td></tr>
     </table>
-    ${reviewBlock}
     <table class="p-cost">
       <thead><tr><th>項目</th><th class="r">金額 (人民幣 ¥)</th></tr></thead>
       <tbody>${rows}</tbody>
@@ -12705,7 +12314,7 @@ function trainSamples() {
     let base = 0;
     try { base = compute(r.q, 1, r.qty, { noTrain: true }).unitPre; } catch (e) { base = 0; }
     if (!(base > 0)) return;
-    const info = { id: 'b' + (sid++), proc: b.proc, tol: b.tol, matGroup: b.mat, band: b.band, key: b.key, base, qty: r.qty, src: 'batch', file: r.file || '', q: r.q, matKnown: !!(r.nt && r.nt.material), needsReview:reviewTexts(r.q).length };
+    const info = { id: 'b' + (sid++), proc: b.proc, tol: b.tol, matGroup: b.mat, band: b.band, key: b.key, base, qty: r.qty, src: 'batch', file: r.file || '', q: r.q, matKnown: !!(r.nt && r.nt.material) };
     const toks = [];
     if (r.nt && r.nt.partNo) { const t = trainNorm(r.nt.partNo); if (t.length >= 4) toks.push(t); }
     trainTokens(r.file || '').forEach(t => { if (toks.indexOf(t) < 0) toks.push(t); });
@@ -12722,7 +12331,7 @@ function trainSamples() {
     let base = 0;
     try { base = compute(r.q, 1, r.qty, { noTrain: true }).unitPre; } catch (e) { base = 0; }
     if (!(base > 0)) return;
-    const info = { id: 'd' + di, rid: di, proc: b.proc, tol: b.tol, matGroup: b.mat, band: b.band, key: b.key, base, qty: r.qty, src: 'tdraw', file: r.file || '', q: r.q, matKnown: !!(r.nt && r.nt.material), needsReview:reviewTexts(r.q).length };
+    const info = { id: 'd' + di, rid: di, proc: b.proc, tol: b.tol, matGroup: b.mat, band: b.band, key: b.key, base, qty: r.qty, src: 'tdraw', file: r.file || '', q: r.q, matKnown: !!(r.nt && r.nt.material) };
     const toks = [];
     if (r.nt && r.nt.partNo) { const t = trainNorm(r.nt.partNo); if (t.length >= 4) toks.push(t); }
     trainTokens(r.file || '').forEach(t => { if (toks.indexOf(t) < 0) toks.push(t); });
@@ -12738,7 +12347,7 @@ function trainSamples() {
     if (!(base > 0)) return;
     const no = trainNorm(h.partNo);
     if (no.length < 3) return;
-    addSys([no], { id: 'h' + (hi + '-' + Date.now()), proc: b.proc, tol: b.tol, matGroup: b.mat, band: b.band, key: b.key, base, qty: num(q.qty), src: 'hist', file: '', q, matKnown: true, needsReview:reviewTexts(q).length });
+    addSys([no], { id: 'h' + (hi + '-' + Date.now()), proc: b.proc, tol: b.tol, matGroup: b.mat, band: b.band, key: b.key, base, qty: num(q.qty), src: 'hist', file: '', q, matKnown: true });
   });
   const used = {};
   const out = [];
@@ -12766,7 +12375,6 @@ function trainSamples() {
     else {
       const vm = trainVendorMatId(v.mat || ''), qm = trainQuoteMatId(info.q, info.proc);
       if ((info.src === 'tdraw' || info.src === 'batch') && !info.matKnown) { valid = false; reason = '圖紙未明示材質,請在材質欄選取;3D 預設材質不納入學習'; }
-      else if (info.needsReview > 0) { valid = false; reason = '圖紙仍有 ' + info.needsReview + ' 項關鍵參數待確認,請修正並回寫後再納入學習'; }
       else if (vm && qm && vm !== qm) { valid = false; reason = '材質不一致(圖紙/紀錄 ' + qm + '、廠商 ' + vm + '),請先更正材質'; }
       else if (!(processBase > 0)) { valid = false; reason = '找不到可校正的對應工藝加工成本'; }
       else if (!(targetProcess > 0) || !(processRatio > 0) || !isFinite(processRatio)) { valid = false; reason = '廠商價低於材料/外購等固定成本或比值無效,請人工核價'; }
@@ -12895,14 +12503,10 @@ function trainDrawCompactNotes(nt) {
   if (nt.material) o.material = nt.material;
   if (nt.matLabel) o.matLabel = nt.matLabel;
   if (nt.matSource) o.matSource = nt.matSource;
-  o.procs = (nt.procs || []).map(p => ({ label: p.label, cat: p.cat, set: p.set ? JSON.parse(JSON.stringify(p.set)) : null, weldKind:p.weldKind || '', bendKind:!!p.bendKind }));
+  o.procs = (nt.procs || []).map(p => ({ label: p.label, cat: p.cat, set: p.set ? JSON.parse(JSON.stringify(p.set)) : null }));
   if (nt.tol) o.tol = nt.tol;
   if (nt.qty != null) o.qty = nt.qty;
   if (nt.bends != null) o.bends = nt.bends;
-  if (nt.thickness != null) o.thickness = num(nt.thickness);
-  if (nt.weldLen != null) o.weldLen = num(nt.weldLen);
-  if (nt.rivets != null) o.rivets = num(nt.rivets);
-  if (nt.fixtureMin != null) o.fixtureMin = num(nt.fixtureMin);
   if (nt.partName) o.partName = nt.partName;
   if (nt.partNo) o.partNo = nt.partNo;
   if (Array.isArray(nt.dims) && nt.dims.length) o.dims = nt.dims.slice(0, 10);
@@ -13552,7 +13156,7 @@ function trainExtractRecords(table) {
     const rateRaw = map.rate != null ? trainNumCell(row[map.rate]) : 0;
     const rate = rateRaw > 1 ? rateRaw / 100 : rateRaw;
     let price = map.price != null ? trainNumCell(row[map.price]) : 0;
-    if (!(price > 0) && map.withTax != null) { const wt = trainNumCell(row[map.withTax]); if (wt > 0) price = wt / (1 + (rate > 0 ? rate : TAX_RATE / 100)); }
+    if (!(price > 0) && map.withTax != null) { const wt = trainNumCell(row[map.withTax]); if (wt > 0) price = wt / (1 + (rate > 0 ? rate : 0.13)); }
     if (!(price > 0)) { noPrice++; continue; }
     const rec = {
       no: noRaw.toUpperCase(), noRaw,
